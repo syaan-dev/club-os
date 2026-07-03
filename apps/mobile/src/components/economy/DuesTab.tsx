@@ -51,16 +51,24 @@ function groupDuesByCycle(dues: MemberDue[]): DueSection[] {
   });
 }
 
-// "Dues" tab: collection metrics plus the per-cycle dues list, with an inline
-// "Pay now" action on the current member's own pending/overdue rows.
+// "Dues" tab: collection metrics plus the per-cycle dues list. Each actionable
+// row exposes a trailing chevron that opens an action sheet (Pay now, Mark
+// paid, Resend link) instead of crowding the row with inline buttons.
 export function DuesTab() {
-  const { memberDues, duesSummary, duesLoading, startDuePayment, markDuePaid } =
-    useDues();
+  const {
+    memberDues,
+    duesSummary,
+    duesLoading,
+    startDuePayment,
+    markDuePaid,
+    sendDuePaymentLinks,
+  } = useDues();
   const { members, currentMemberId, currentRole } = useMembers();
   const { loading } = useUi();
 
   const sections = useMemo(() => groupDuesByCycle(memberDues), [memberDues]);
   const [markingDueId, setMarkingDueId] = useState<string | null>(null);
+  const [actionDueId, setActionDueId] = useState<string | null>(null);
 
   const metrics: { label: string; value: string | number }[] = [
     { label: "Total members", value: members.length },
@@ -73,6 +81,23 @@ export function DuesTab() {
 
   const canMarkPaid = currentRole === "Owner" || currentRole === "Treasurer";
   const selectedDue = memberDues.find((due) => due.id === markingDueId) ?? null;
+  const actionDue = memberDues.find((due) => due.id === actionDueId) ?? null;
+
+  // Which actions apply to a due drives both the trailing chevron (only shown
+  // when at least one action exists) and the contents of the action sheet.
+  const dueActions = (due: MemberDue) => {
+    const outstanding = due.status === "pending" || due.status === "overdue";
+    return {
+      canPay: outstanding && due.memberId === currentMemberId,
+      canMark: outstanding && canMarkPaid,
+      canResend: outstanding && canMarkPaid,
+    };
+  };
+
+  const hasActions = (due: MemberDue) => {
+    const actions = dueActions(due);
+    return actions.canPay || actions.canMark || actions.canResend;
+  };
 
   const onPickMethod = async (method: "Cash" | "UPI" | "Bank") => {
     if (!selectedDue) {
@@ -122,9 +147,9 @@ export function DuesTab() {
             </Text>
           </View>
 
-          {section.data.map((item, index) => (
-            <View key={item.id}>
-              {index > 0 ? <View style={styles.separator} /> : null}
+          {section.data.map((item, index) => {
+            const actionable = hasActions(item);
+            const row = (
               <View style={styles.memberRow}>
                 <View style={styles.dueRowText}>
                   <Text style={styles.memberName}>{item.memberName}</Text>
@@ -133,65 +158,121 @@ export function DuesTab() {
                     {formatAmount(item.amountDue)}
                   </Text>
                 </View>
-                <View style={{ alignItems: "flex-end", gap: 6 }}>
+                <View style={styles.dueRowStatus}>
                   <Text style={dueStatusStyle(item.status)}>
                     {dueStatusLabel(item.status)}
                   </Text>
-                  {item.memberId === currentMemberId &&
-                  (item.status === "pending" || item.status === "overdue") ? (
-                    <AppButton
-                      variant="secondary"
-                      label="Pay now"
-                      onPress={() => startDuePayment(item)}
-                      disabled={loading}
-                      accessibilityLabel={`Pay dues for ${item.cycleLabel}`}
-                    />
-                  ) : null}
-                  {canMarkPaid &&
-                  (item.status === "pending" || item.status === "overdue") ? (
-                    <AppButton
-                      variant="secondary"
-                      label="Mark paid"
-                      onPress={() => setMarkingDueId(item.id)}
-                      disabled={loading}
-                      accessibilityLabel={`Mark dues paid for ${item.memberName}`}
-                    />
+                  {actionable ? (
+                    <Text style={styles.headerChevron}>{"\u203A"}</Text>
                   ) : null}
                 </View>
               </View>
-            </View>
-          ))}
-
-          <BottomSheet
-            visible={Boolean(selectedDue)}
-            title="Mark as paid"
-            onClose={() => setMarkingDueId(null)}
-          >
-            {selectedDue ? (
-              <Text style={styles.memberMeta}>
-                {selectedDue.memberName} · {selectedDue.cycleLabel} · Remaining{" "}
-                {formatAmount(
-                  Math.max(selectedDue.amountDue - selectedDue.amountPaid, 0),
+            );
+            return (
+              <View key={item.id}>
+                {index > 0 ? <View style={styles.separator} /> : null}
+                {actionable ? (
+                  <Pressable
+                    onPress={() => setActionDueId(item.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Actions for ${item.memberName}`}
+                  >
+                    {row}
+                  </Pressable>
+                ) : (
+                  row
                 )}
-              </Text>
-            ) : null}
-            <View style={{ gap: 10 }}>
-              {(["Cash", "UPI", "Bank"] as const).map((method) => (
-                <Pressable
-                  key={method}
-                  onPress={() => void onPickMethod(method)}
-                  disabled={loading}
-                  style={[styles.switchRow, loading && styles.buttonDisabled]}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Mark paid via ${method}`}
-                >
-                  <Text style={styles.memberName}>{method}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </BottomSheet>
+              </View>
+            );
+          })}
         </View>
       ))}
+
+      <BottomSheet
+        visible={Boolean(actionDue)}
+        title="Due actions"
+        onClose={() => setActionDueId(null)}
+      >
+        {actionDue ? (
+          <>
+            <Text style={styles.memberMeta}>
+              {actionDue.memberName} · {actionDue.cycleLabel} · Remaining{" "}
+              {formatAmount(
+                Math.max(actionDue.amountDue - actionDue.amountPaid, 0),
+              )}
+            </Text>
+            <View style={{ gap: 10 }}>
+              {dueActions(actionDue).canPay ? (
+                <AppButton
+                  variant="secondary"
+                  label="Pay now"
+                  onPress={() => {
+                    const due = actionDue;
+                    setActionDueId(null);
+                    void startDuePayment(due);
+                  }}
+                  disabled={loading}
+                  accessibilityLabel={`Pay dues for ${actionDue.cycleLabel}`}
+                />
+              ) : null}
+              {dueActions(actionDue).canMark ? (
+                <AppButton
+                  variant="secondary"
+                  label="Mark as paid"
+                  onPress={() => {
+                    setMarkingDueId(actionDue.id);
+                    setActionDueId(null);
+                  }}
+                  disabled={loading}
+                  accessibilityLabel={`Mark dues paid for ${actionDue.memberName}`}
+                />
+              ) : null}
+              {dueActions(actionDue).canResend ? (
+                <AppButton
+                  variant="secondary"
+                  label="Resend payment link"
+                  onPress={() => {
+                    const due = actionDue;
+                    setActionDueId(null);
+                    void sendDuePaymentLinks({ dueId: due.id });
+                  }}
+                  disabled={loading}
+                  accessibilityLabel={`Resend payment link to ${actionDue.memberName}`}
+                />
+              ) : null}
+            </View>
+          </>
+        ) : null}
+      </BottomSheet>
+
+      <BottomSheet
+        visible={Boolean(selectedDue)}
+        title="Mark as paid"
+        onClose={() => setMarkingDueId(null)}
+      >
+        {selectedDue ? (
+          <Text style={styles.memberMeta}>
+            {selectedDue.memberName} · {selectedDue.cycleLabel} · Remaining{" "}
+            {formatAmount(
+              Math.max(selectedDue.amountDue - selectedDue.amountPaid, 0),
+            )}
+          </Text>
+        ) : null}
+        <View style={{ gap: 10 }}>
+          {(["Cash", "UPI", "Bank"] as const).map((method) => (
+            <Pressable
+              key={method}
+              onPress={() => void onPickMethod(method)}
+              disabled={loading}
+              style={[styles.switchRow, loading && styles.buttonDisabled]}
+              accessibilityRole="button"
+              accessibilityLabel={`Mark paid via ${method}`}
+            >
+              <Text style={styles.memberName}>{method}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </BottomSheet>
     </>
   );
 }

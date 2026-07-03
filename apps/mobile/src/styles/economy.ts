@@ -43,4 +43,9 @@ export const economyStyles = StyleSheet.create({
     fontWeight: "600",
     color: colors.textSecondary,
   },
+  dueRowStatus: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
 });
