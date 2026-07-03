@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Image, Pressable, Text, TextInput, View } from "react-native";
 import { styles, colors } from "../src/styles";
-import { useProfile, useUi } from "../src/context/domainHooks";
+import { useNavigation, useProfile, useUi } from "../src/context/domainHooks";
 import { AppButton } from "../src/components/AppButton";
 import { OnboardingShell } from "../src/components/OnboardingShell";
 import { openPrivacy, openTerms } from "../src/legal/policies";
@@ -22,13 +22,16 @@ export default function ProfileSetupScreen() {
     completeBasicProfile,
   } = useProfile();
   const { loading } = useUi();
+  const { goHome } = useNavigation();
 
   const [agreed, setAgreed] = useState(false);
 
   return (
     <OnboardingShell showLoading>
       <View style={styles.authCard}>
-        <Text style={styles.authHeading}>Complete your profile</Text>
+        <View style={styles.authHeaderRow}>
+          <Text style={styles.authHeading}>Complete your profile</Text>
+        </View>
         <Pressable
           style={styles.avatarPicker}
           onPress={pickAndUploadAvatar}

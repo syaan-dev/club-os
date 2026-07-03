@@ -58,6 +58,7 @@ export default function ClubScreen() {
     uploadingClubLogo,
     pickAndUploadClubLogo,
     createClub,
+    goHome,
   } = useClubs();
   const { loading } = useUi();
   const [stateCode, setStateCode] = useState<string>(
@@ -124,7 +125,9 @@ export default function ClubScreen() {
   return (
     <OnboardingShell showLoading>
       <View style={styles.authCard}>
-        <Text style={styles.authHeading}>Create a club</Text>
+        <View style={styles.authHeaderRow}>
+          <Text style={styles.authHeading}>Create a club</Text>          
+        </View>
         <Pressable
           style={styles.avatarPicker}
           onPress={pickAndUploadClubLogo}
@@ -179,48 +182,53 @@ export default function ClubScreen() {
             {registrationMarket.regionLabel}
           </Text>
           <Pressable
-            style={styles.guidanceDropdownTrigger}
+            style={styles.dateField}
             onPress={() => setStateDropdownOpen((current) => !current)}
             accessibilityRole="button"
           >
-            <Text style={styles.guidanceDropdownTriggerText}>
+            <Text style={styles.dateFieldText}>
               {selectedState?.name ?? stateCode}
             </Text>
-            <Text style={styles.guidanceDropdownChevron}>
-              {stateDropdownOpen ? "▴" : "▾"}
+            <Text style={styles.dateFieldIcon}>
+              {stateDropdownOpen ? "⌃" : "⌄"}
             </Text>
           </Pressable>
           {stateDropdownOpen ? (
-            <View style={styles.guidanceDropdownMenu}>
-              <ScrollView
-                style={styles.guidanceDropdownScroll}
-                nestedScrollEnabled
-              >
-                {registrationMarket.states.map((state) => (
-                  <Pressable
-                    key={state.code}
-                    style={[
-                      styles.guidanceDropdownItem,
-                      state.code === stateCode &&
-                        styles.guidanceDropdownItemActive,
-                    ]}
-                    onPress={() => {
-                      setStateCode(state.code);
-                      setStateDropdownOpen(false);
-                    }}
-                    accessibilityRole="button"
-                  >
-                    <Text
+            <View style={[styles.dropdownMenu, { marginTop: 6 }]}>
+              <ScrollView style={{ maxHeight: 220 }} nestedScrollEnabled>
+                {registrationMarket.states.map((state, index) => {
+                  const active = state.code === stateCode;
+                  return (
+                    <Pressable
+                      key={state.code}
                       style={[
-                        styles.guidanceDropdownItemText,
-                        state.code === stateCode &&
-                          styles.guidanceDropdownItemTextActive,
+                        styles.dropdownOption,
+                        active && styles.dropdownOptionActive,
+                        index > 0 && {
+                          borderTopWidth: 1,
+                          borderTopColor: styles.separator.backgroundColor,
+                        },
                       ]}
+                      onPress={() => {
+                        setStateCode(state.code);
+                        setStateDropdownOpen(false);
+                      }}
+                      accessibilityRole="button"
                     >
-                      {state.name} ({state.code})
-                    </Text>
-                  </Pressable>
-                ))}
+                      <Text
+                        style={[
+                          styles.dropdownOptionText,
+                          active && styles.dropdownOptionTextActive,
+                        ]}
+                      >
+                        {state.name} ({state.code})
+                      </Text>
+                      {active ? (
+                        <Text style={styles.dropdownOptionCheck}>{"✓"}</Text>
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
               </ScrollView>
             </View>
           ) : null}

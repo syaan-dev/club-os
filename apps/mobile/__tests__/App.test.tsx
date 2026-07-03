@@ -231,7 +231,7 @@ describe("App onboarding flows", () => {
 
     renderRouter(APP_DIR, { initialUrl: "/" });
 
-    expect(await screen.findByText("Your clubs")).toBeTruthy();
+    expect(await screen.findByText("Welcome to Club OS")).toBeTruthy();
     expect(await screen.findByText("Club invitations")).toBeTruthy();
     expect(await screen.findByText("Chess Club")).toBeTruthy();
     expect(await screen.findByText("Cycling Club")).toBeTruthy();
@@ -292,7 +292,7 @@ describe("App onboarding flows", () => {
 
     renderRouter(APP_DIR, { initialUrl: "/" });
 
-    expect(await screen.findByText("Your clubs")).toBeTruthy();
+    expect(await screen.findByText("Welcome to Club OS")).toBeTruthy();
     fireEvent.press(screen.getByText("Accept invitation"));
 
     expect(await screen.findByText("Join the club")).toBeTruthy();

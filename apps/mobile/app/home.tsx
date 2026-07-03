@@ -6,12 +6,10 @@ import { OnboardingShell } from "../src/components/OnboardingShell";
 
 export default function HomeScreen() {
   const { myClubs, openClub, startCreateClub } = useClubs();
-  const {
-    membershipRequests,
-    acceptMembershipRequest,
-    declineInviteFromHome,
-  } = useMembers();
+  const { membershipRequests, acceptMembershipRequest, declineInviteFromHome } =
+    useMembers();
   const { loading } = useUi();
+  const firstClub = myClubs[0];
 
   const pendingInvites = membershipRequests.filter(
     (request) => request.status === "pending",
@@ -19,15 +17,40 @@ export default function HomeScreen() {
 
   return (
     <OnboardingShell showLoading>
-      <View style={styles.authCard}>
-        <Text style={styles.authHeading}>Your clubs</Text>
-
-        {myClubs.length === 0 ? (
-          <Text style={styles.authSubtext}>
-            You're not in a club yet. Create one to get started.
-          </Text>
-        ) : (
-          myClubs.map((club) => (
+      {myClubs.length === 0 ? (
+        <View style={styles.authCard}>
+          <View style={styles.authEmptyState}>
+            <View style={styles.authEmptyIcon}>
+              <Text style={styles.authEmptyIconText}>🎉</Text>
+            </View>
+            <Text style={styles.authEmptyTitle}>Welcome to Club OS</Text>
+            <Text style={styles.authEmptyText}>
+              You're not part of any club yet. Create your first club to start
+              managing members, dues, and activities — or accept an invitation
+              below if someone has invited you.
+            </Text>
+          </View>
+          <AppButton
+            label="Create a club"
+            onPress={startCreateClub}
+            disabled={loading}
+          />
+        </View>
+      ) : (
+        <View style={styles.authCard}>
+          <View style={styles.authHeaderRow}>
+            <Text style={styles.authHeading}>Your clubs</Text>
+            <Pressable
+              style={styles.authCloseIconButton}
+              onPress={() => openClub(firstClub.clubId, firstClub.name)}
+              accessibilityRole="button"
+              accessibilityLabel="Open members list"
+              disabled={loading}
+            >
+              <Text style={styles.authCloseIconText}>✕</Text>
+            </Pressable>
+          </View>
+          {myClubs.map((club) => (
             <Pressable
               key={club.clubId}
               style={styles.clubRow}
@@ -52,15 +75,15 @@ export default function HomeScreen() {
               </View>
               <Text style={styles.clubChevron}>›</Text>
             </Pressable>
-          ))
-        )}
+          ))}
 
-        <AppButton
-          label="Create a club"
-          onPress={startCreateClub}
-          disabled={loading}
-        />
-      </View>
+          <AppButton
+            label="Create a club"
+            onPress={startCreateClub}
+            disabled={loading}
+          />
+        </View>
+      )}
 
       {pendingInvites.length > 0 ? (
         <View style={[styles.authCard, { marginTop: 16 }]}>
