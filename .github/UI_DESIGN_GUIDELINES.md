@@ -122,7 +122,15 @@ app. Prefer extending or reusing them over creating parallel one-off patterns.
 
 | Component | Path | Purpose | Current usage |
 | --- | --- | --- | --- |
-| `AppButton` | [`../apps/mobile/src/components/AppButton.tsx`](../apps/mobile/src/components/AppButton.tsx) | Primary CTA button | Auth, onboarding, members, setup, forms |
+| `AppButton` | [`../apps/mobile/src/components/AppButton.tsx`](../apps/mobile/src/components/AppButton.tsx) | Button with `variant` (`primary` CTA, `secondary` soft-accent inline, `danger` destructive) | Auth, onboarding, members, setup, all form modals; inline/danger actions in activity + economy sheets |
+| `BottomSheet` | [`../apps/mobile/src/components/BottomSheet.tsx`](../apps/mobile/src/components/BottomSheet.tsx) | Standard bottom-sheet scaffold (dim backdrop, grab handle, optional title, tap-to-dismiss, optional form `ScrollView`) | Every modal/sheet: members role, setup profiles, dues, all activity/economy modals, invite, club switch, date picker |
+| `FormField` | [`../apps/mobile/src/components/FormField.tsx`](../apps/mobile/src/components/FormField.tsx) | Standard labeled text input (optional `fieldLabel`, muted placeholder, `multiline` min-height) | All activity/economy form modals, create-club, sign-in, profile setup, member profile, setup sheets |
+| `AvatarPicker` | [`../apps/mobile/src/components/AvatarPicker.tsx`](../apps/mobile/src/components/AvatarPicker.tsx) | Circular tap-to-upload avatar/logo control with derived hint text | Create-club, profile setup, member profile, setup club + profile sheets |
+| `Avatar` | [`../apps/mobile/src/components/Avatar.tsx`](../apps/mobile/src/components/Avatar.tsx) | Circular image-or-initials avatar; `variant` selects style + letter count | Members directory, club header, club switch sheet, home club list |
+| `SegmentedControl` | [`../apps/mobile/src/components/SegmentedControl.tsx`](../apps/mobile/src/components/SegmentedControl.tsx) | Pill-style segment switcher with optional badge | Activity + Economy tab switches, ledger income/expense, plan frequency + auto-billing |
+| `SelectField` | [`../apps/mobile/src/components/SelectField.tsx`](../apps/mobile/src/components/SelectField.tsx) | Generic "pick one from a list" dropdown (own open state, checkmark on the active option) | Economy billing-cycle plan picker |
+| `ConsentCheckbox` | [`../apps/mobile/src/components/ConsentCheckbox.tsx`](../apps/mobile/src/components/ConsentCheckbox.tsx) | Age + Terms/Privacy consent checkbox row (`checked` / `onToggle`) | Onboarding profile forms |
+| `ProfileForm` | [`../apps/mobile/src/components/ProfileForm.tsx`](../apps/mobile/src/components/ProfileForm.tsx) | Shared onboarding body (shell + avatar + 4 fields + consent + submit), parameterised by `heading` / `subtext` / `submitLabel` / `onSubmit` | Profile setup + member onboarding screens |
 | `Logo` | [`../apps/mobile/src/components/Logo.tsx`](../apps/mobile/src/components/Logo.tsx) | Brand mark + optional wordmark built from native views | Onboarding/auth shell |
 | `OnboardingShell` | [`../apps/mobile/src/components/OnboardingShell.tsx`](../apps/mobile/src/components/OnboardingShell.tsx) | Wrapper for pre-club flows | Sign-in, home, create club, profile setup, onboarding |
 | `TabScreenShell` | [`../apps/mobile/src/components/TabScreenShell.tsx`](../apps/mobile/src/components/TabScreenShell.tsx) | Wrapper for in-club tabs | Members, Activity, Economy, Setup |
@@ -136,10 +144,72 @@ app. Prefer extending or reusing them over creating parallel one-off patterns.
 
 ### Navigation-specific patterns
 - The tab bar uses **text/emoji glyphs** instead of icon dependencies.
-- Inside the Activity and Economy tabs, use the existing **segmented control**
-  pattern (`segmentRow`, `segment`, `segmentActive`) for sub-sections.
+- Inside the Activity and Economy tabs, use the shared **`SegmentedControl`**
+  for sub-section switches rather than hand-mapping `segmentRow` / `segment` /
+  `segmentActive`. Pass `options` (`{ value, label, badge? }`), `value`,
+  `onChange`, and optionally `accessibilityLabelFor` to customise the a11y
+  wording. The same control covers in-form toggles (income/expense, frequency,
+  auto-billing).
 - Root navigation is intentionally simple: onboarding stack first, then club
   tabs after a club is opened.
+
+### Bottom sheets
+- Build every modal/sheet with **`BottomSheet`** rather than hand-rolling the
+  `Modal` + `sheetBackdrop` + `sheet` + `sheetHandle` scaffold. It guarantees
+  identical dismiss behaviour (tap backdrop to close, tap sheet to swallow the
+  press), grab handle, and safe padding.
+- Pass `title` for the standard `sheetTitle`; pass `scroll` for the standard
+  create/edit form `ScrollView` (12px gap, keyboard-persisting taps). Detail
+  sheets with custom scroll config can supply their own `ScrollView` as
+  children. Use `showHandle={false}` only when a sheet renders a custom header.
+
+### Form fields
+- Build every labeled text input with **`FormField`** rather than pairing a
+  `Text` label with a bare `TextInput`. It renders the single canonical
+  `fieldLabel` token, wires the muted `placeholderTextColor`, and drops in as a
+  fragment so it fits the existing gap-spaced form layout with no wrapper.
+- Pass `label` for a labeled field, omit it for placeholder-only inputs (e.g.
+  onboarding profile forms). Pass `multiline` for the standard textarea
+  min-height; supply `style={{ minHeight: N }}` to override per field. All other
+  `TextInput` props (`keyboardType`, `autoCapitalize`, `maxLength`, etc.) pass
+  through.
+- There is **one** label token — `fieldLabel`. The old `inputLabel` and
+  `sheetLabel` tokens were removed; do not reintroduce parallel label styles.
+
+### Avatar / logo upload
+- Use **`AvatarPicker`** for every circular tap-to-upload photo/logo control
+  rather than hand-rolling the `avatarPicker` + `avatarPickerCircle` +
+  `avatarPickerGlyph` + `avatarPickerHint` scaffold.
+- Pass `imageUrl`, `uploading`, `onPress`, a `noun` (`"logo"` or `"photo"`), and
+  an `accessibilityLabel`. The hint text (`Uploading…` / `Change <noun>` /
+  `Add <noun>`) is derived automatically.
+
+### Avatars (image or initials)
+- Use **`Avatar`** to render a person's photo / club logo with an initials
+  fallback rather than hand-rolling the `View` + `Image`-or-`Text` circle.
+- Pass `name`, optional `imageUrl`, and a `variant`: `member` (two-letter
+  initials, directory rows), `club` (one-letter, header + club-switch sheet), or
+  `clubRow` (one-letter, home club list). The variant maps to the existing style
+  family, so people show two-letter initials and club logos show one letter.
+- The shared `initialsFor(name, maxLetters)` helper lives in
+  [`../apps/mobile/src/lib/initials.ts`](../apps/mobile/src/lib/initials.ts);
+  reuse it rather than re-implementing name-splitting.
+
+### Onboarding profile forms
+- Both onboarding screens (`app/profile-setup.tsx`, `app/member-profile.tsx`)
+  render the shared **`ProfileForm`** rather than hand-building the shell +
+  avatar + four fields + consent + submit. Pass `heading`, optional `subtext`,
+  `submitLabel`, and `onSubmit`; all field state comes from the shared
+  `useProfile` hook, so the two flows cannot drift apart.
+- The age + Terms/Privacy consent row is the shared **`ConsentCheckbox`**
+  (`checked` + `onToggle`). Use it anywhere a consent gate is needed; do not
+  re-inline the `consentRow` / `consentBox` / `consentTick` markup.
+
+### Select / dropdown fields
+- For a "pick one from a list" control, use the shared **`SelectField`**
+  (`value`, `options`, `onChange`, optional `placeholder` / `accessibilityLabel`)
+  rather than hand-rolling a `dateField` trigger + `dropdownMenu`. It owns its
+  own open/close state and renders the checkmark on the active option.
 
 ---
 
@@ -152,12 +222,18 @@ app. Prefer extending or reusing them over creating parallel one-off patterns.
   radius 18. Stack multiple with `marginTop: 16`.
 
 ### Buttons
-- **Primary action:** always the shared `AppButton`
+- Always use the shared **`AppButton`**
   ([`../apps/mobile/src/components/AppButton.tsx`](../apps/mobile/src/components/AppButton.tsx))
-  — solid `brand` fill, white text, auto disabled-opacity. One primary action
-  per card.
-- **Secondary / inline action:** `inlineButton` + `inlineButtonText` (soft
-  accent background, accent text) for row-level actions like "Generate dues".
+  with the appropriate `variant` rather than hand-rolling a `Pressable` + `Text`
+  pair. Pass `accessibilityLabel` for a custom a11y string and `disabled` for the
+  loading/disabled opacity.
+  - **`primary`** (default) — solid `brand` fill, white text. The main CTA; one
+    primary action per card.
+  - **`secondary`** — soft `accent` background, accent text (`inlineButton`
+    styling) for inline/row-level actions like "Generate dues", "Pay now", or
+    "＋ Add option".
+  - **`danger`** — red-outline destructive action like "Cancel meeting" or
+    "Archive plan".
 - **Link action:** `inviteLink` / `inviteLinkText` (accent text, no fill) for
   low-emphasis actions and the "＋ New" pattern.
 

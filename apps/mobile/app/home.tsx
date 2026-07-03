@@ -1,16 +1,14 @@
-import { Image, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { styles } from "../src/styles";
 import { useClubs, useMembers, useUi } from "../src/context/domainHooks";
 import { AppButton } from "../src/components/AppButton";
+import { Avatar } from "../src/components/Avatar";
 import { OnboardingShell } from "../src/components/OnboardingShell";
 
 export default function HomeScreen() {
   const { myClubs, openClub, startCreateClub } = useClubs();
-  const {
-    membershipRequests,
-    acceptMembershipRequest,
-    declineInviteFromHome,
-  } = useMembers();
+  const { membershipRequests, acceptMembershipRequest, declineInviteFromHome } =
+    useMembers();
   const { loading } = useUi();
 
   const pendingInvites = membershipRequests.filter(
@@ -34,18 +32,11 @@ export default function HomeScreen() {
               onPress={() => openClub(club.clubId, club.name)}
               disabled={loading}
             >
-              <View style={styles.clubRowLogo}>
-                {club.logoUrl ? (
-                  <Image
-                    source={{ uri: club.logoUrl }}
-                    style={styles.clubRowLogoImage}
-                  />
-                ) : (
-                  <Text style={styles.clubRowLogoText}>
-                    {club.name.charAt(0).toUpperCase()}
-                  </Text>
-                )}
-              </View>
+              <Avatar
+                name={club.name}
+                imageUrl={club.logoUrl}
+                variant="clubRow"
+              />
               <View style={styles.clubRowText}>
                 <Text style={styles.memberName}>{club.name}</Text>
                 <Text style={styles.memberMeta}>{club.role}</Text>

@@ -2,8 +2,6 @@ import { useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  Image,
-  Modal,
   Pressable,
   Share,
   Text,
@@ -13,6 +11,8 @@ import { styles } from "../../src/styles";
 import { useMembers, useUi } from "../../src/context/domainHooks";
 import type { Member } from "../../src/types";
 import { AppButton } from "../../src/components/AppButton";
+import { Avatar } from "../../src/components/Avatar";
+import { BottomSheet } from "../../src/components/BottomSheet";
 import { TabScreenShell } from "../../src/components/TabScreenShell";
 import { InviteSheet } from "../../src/components/InviteSheet";
 
@@ -23,29 +23,12 @@ const ASSIGNABLE_ROLES: Member["role"][] = [
   "Member",
 ];
 
-// Builds two-letter initials from a member name for the avatar circle.
-const initialsFor = (name: string) => {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) {
-    return "?";
-  }
-  if (parts.length === 1) {
-    return parts[0].slice(0, 2).toUpperCase();
-  }
-  return (parts[0][0] + parts[1][0]).toUpperCase();
-};
-
 const roleChipLabel = (member: Member) =>
   member.status === "invited" ? `${member.role} · pending` : member.role;
 
 export default function MembersScreen() {
-  const {
-    members,
-    invites,
-    currentRole,
-    currentMemberId,
-    updateMemberRole,
-  } = useMembers();
+  const { members, invites, currentRole, currentMemberId, updateMemberRole } =
+    useMembers();
   const { loading } = useUi();
 
   const canInvite = currentRole === "Owner" || currentRole === "Treasurer";
@@ -152,18 +135,7 @@ export default function MembersScreen() {
                   manageable ? `Manage role for ${item.name}` : undefined
                 }
               >
-                <View style={styles.memberAvatar}>
-                  {item.avatarUrl ? (
-                    <Image
-                      source={{ uri: item.avatarUrl }}
-                      style={styles.memberAvatarImage}
-                    />
-                  ) : (
-                    <Text style={styles.memberAvatarText}>
-                      {initialsFor(item.name)}
-                    </Text>
-                  )}
-                </View>
+                <Avatar name={item.name} imageUrl={item.avatarUrl} />
                 <View style={styles.directoryNameCol}>
                   <Text style={styles.directoryName} numberOfLines={1}>
                     {item.name}
@@ -209,54 +181,42 @@ export default function MembersScreen() {
       <InviteSheet visible={inviteOpen} onClose={() => setInviteOpen(false)} />
 
       {/* Per-member role sheet (leadership only) */}
-      <Modal
+      <BottomSheet
         visible={roleMember !== null}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setRoleMember(null)}
+        title={roleMember ? roleMember.name : "Member role"}
+        onClose={() => setRoleMember(null)}
       >
-        <Pressable
-          style={styles.sheetBackdrop}
-          onPress={() => setRoleMember(null)}
-        >
-          <Pressable style={styles.sheet} onPress={() => {}}>
-            <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>
-              {roleMember ? roleMember.name : "Member role"}
-            </Text>
-            <Text style={styles.inviteSheetSubtitle}>
-              Tap a role to reassign. Owner has full access.
-            </Text>
-            <View style={styles.rolePillRow}>
-              {ASSIGNABLE_ROLES.map((role) => {
-                const active = roleMember?.role === role;
-                return (
-                  <Pressable
-                    key={role}
-                    style={[styles.rolePill, active && styles.rolePillActive]}
-                    disabled={loading || active}
-                    onPress={() => onAssignRole(role)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Set ${
-                      roleMember ? roleMember.name : "member"
-                    } as ${role}`}
-                  >
-                    <Text
-                      style={[
-                        styles.rolePillText,
-                        active && styles.rolePillTextActive,
-                      ]}
-                    >
-                      {role}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <AppButton label="Done" onPress={() => setRoleMember(null)} />
-          </Pressable>
-        </Pressable>
-      </Modal>
+        <Text style={styles.inviteSheetSubtitle}>
+          Tap a role to reassign. Owner has full access.
+        </Text>
+        <View style={styles.rolePillRow}>
+          {ASSIGNABLE_ROLES.map((role) => {
+            const active = roleMember?.role === role;
+            return (
+              <Pressable
+                key={role}
+                style={[styles.rolePill, active && styles.rolePillActive]}
+                disabled={loading || active}
+                onPress={() => onAssignRole(role)}
+                accessibilityRole="button"
+                accessibilityLabel={`Set ${
+                  roleMember ? roleMember.name : "member"
+                } as ${role}`}
+              >
+                <Text
+                  style={[
+                    styles.rolePillText,
+                    active && styles.rolePillTextActive,
+                  ]}
+                >
+                  {role}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <AppButton label="Done" onPress={() => setRoleMember(null)} />
+      </BottomSheet>
     </TabScreenShell>
   );
 }

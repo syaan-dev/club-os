@@ -1,18 +1,12 @@
 import { useMemo } from "react";
 import { useState } from "react";
-import {
-  ActivityIndicator,
- 
-  Modal,
-  Pressable,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { styles, colors } from "../../styles";
 import { useDues, useMembers, useUi } from "../../context/domainHooks";
 import type { MemberDue } from "../../types";
+import { AppButton } from "../AppButton";
+import { BottomSheet } from "../BottomSheet";
 import { dueStatusLabel, dueStatusStyle, formatAmount } from "./format";
-
 type DueSection = {
   key: string;
   planName: string;
@@ -145,52 +139,34 @@ export function DuesTab() {
                   </Text>
                   {item.memberId === currentMemberId &&
                   (item.status === "pending" || item.status === "overdue") ? (
-                    <Pressable
+                    <AppButton
+                      variant="secondary"
+                      label="Pay now"
                       onPress={() => startDuePayment(item)}
                       disabled={loading}
-                      style={[
-                        styles.inlineButton,
-                        loading && styles.buttonDisabled,
-                      ]}
-                      accessibilityRole="button"
                       accessibilityLabel={`Pay dues for ${item.cycleLabel}`}
-                    >
-                      <Text style={styles.inlineButtonText}>Pay now</Text>
-                    </Pressable>
+                    />
                   ) : null}
                   {canMarkPaid &&
-                (item.status === "pending" || item.status === "overdue") ? (
-                  <Pressable
-                    onPress={() => setMarkingDueId(item.id)}
-                    disabled={loading}
-                    style={[
-                      styles.inlineButton,
-                      loading && styles.buttonDisabled,
-                    ]}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Mark dues paid for ${item.memberName}`}
-                  >
-                    <Text style={styles.inlineButtonText}>Mark paid</Text>
-                  </Pressable>
-                ) : null}
-              </View>
+                  (item.status === "pending" || item.status === "overdue") ? (
+                    <AppButton
+                      variant="secondary"
+                      label="Mark paid"
+                      onPress={() => setMarkingDueId(item.id)}
+                      disabled={loading}
+                      accessibilityLabel={`Mark dues paid for ${item.memberName}`}
+                    />
+                  ) : null}
+                </View>
               </View>
             </View>
           ))}
-    
-      <Modal
-        visible={Boolean(selectedDue)}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setMarkingDueId(null)}
-      >
-        <Pressable
-          style={styles.sheetBackdrop}
-          onPress={() => setMarkingDueId(null)}
-        >
-          <Pressable style={styles.sheet} onPress={() => {}}>
-            <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>Mark as paid</Text>
+
+          <BottomSheet
+            visible={Boolean(selectedDue)}
+            title="Mark as paid"
+            onClose={() => setMarkingDueId(null)}
+          >
             {selectedDue ? (
               <Text style={styles.memberMeta}>
                 {selectedDue.memberName} · {selectedDue.cycleLabel} · Remaining{" "}
@@ -213,10 +189,8 @@ export function DuesTab() {
                 </Pressable>
               ))}
             </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
-    </View>
+          </BottomSheet>
+        </View>
       ))}
     </>
   );

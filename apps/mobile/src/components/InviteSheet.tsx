@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Linking,
-  Modal,
   Pressable,
   ScrollView,
   Share,
@@ -13,20 +12,9 @@ import {
 import { styles } from "../styles";
 import { useMembers, useUi } from "../context/domainHooks";
 import type { ContactOption } from "../types";
+import { BottomSheet } from "./BottomSheet";
 
 type SheetMode = "picker" | "denied" | "share";
-
-// Two-letter initials for the contact avatar glyph.
-const initialsFor = (name: string) => {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) {
-    return "?";
-  }
-  if (parts.length === 1) {
-    return parts[0].slice(0, 2).toUpperCase();
-  }
-  return (parts[0][0] + parts[1][0]).toUpperCase();
-};
 
 // Masks the middle of a phone number for the contact list (privacy friendly).
 const maskPhone = (phone: string) => {
@@ -327,22 +315,13 @@ export function InviteSheet({
   );
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-    >
-      <Pressable style={styles.sheetBackdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => {}}>
-          {renderHeader()}
-          {mode === "picker"
-            ? renderPicker()
-            : mode === "denied"
-              ? renderDenied()
-              : renderShare()}
-        </Pressable>
-      </Pressable>
-    </Modal>
+    <BottomSheet visible={visible} onClose={onClose} showHandle={false}>
+      {renderHeader()}
+      {mode === "picker"
+        ? renderPicker()
+        : mode === "denied"
+          ? renderDenied()
+          : renderShare()}
+    </BottomSheet>
   );
 }

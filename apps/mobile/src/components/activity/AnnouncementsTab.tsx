@@ -1,4 +1,10 @@
-import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  Text,
+  View,
+} from "react-native";
 import { colors, styles } from "../../styles";
 import { useActivities } from "../../context/domainHooks";
 import type { Announcement } from "../../types";

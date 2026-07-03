@@ -5,7 +5,11 @@ import { formatAmount, formatDateTime } from "./format";
 
 // "Ledger" tab: recent income/expense transactions, with a leadership-only
 // "＋ New" entry point that opens the record-transaction sheet.
-export function LedgerTab({ onAddTransaction }: { onAddTransaction: () => void }) {
+export function LedgerTab({
+  onAddTransaction,
+}: {
+  onAddTransaction: () => void;
+}) {
   const { ledgerEntries, ledgerSummary, canManageDues } = useDues();
 
   const summaryCards = [

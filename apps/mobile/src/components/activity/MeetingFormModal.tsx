@@ -1,18 +1,12 @@
 import { useEffect, useState } from "react";
-import {
-  Alert,
-  Modal,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Alert, Text, View } from "react-native";
 import { styles } from "../../styles";
 import { useActivities, useUi } from "../../context/domainHooks";
 import type { ClubMeeting } from "../../types";
 import { AppButton } from "../AppButton";
+import { BottomSheet } from "../BottomSheet";
 import { DateField } from "../DateField";
+import { FormField } from "../FormField";
 
 // Create / edit a meeting (leadership only). Owns its own form state and
 // commits through the activities domain hook.
@@ -108,99 +102,79 @@ export function MeetingFormModal({
   };
 
   return (
-    <Modal
+    <BottomSheet
       visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
+      title={editingMeeting ? "Edit meeting" : "New meeting"}
+      onClose={onClose}
+      scroll
     >
-      <Pressable style={styles.sheetBackdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => {}}>
-          <View style={styles.sheetHandle} />
-          <Text style={styles.sheetTitle}>
-            {editingMeeting ? "Edit meeting" : "New meeting"}
-          </Text>
-          <ScrollView
-            contentContainerStyle={{ gap: 12 }}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
-            <Text style={styles.fieldLabel}>Title</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Monthly general meeting"
-              value={meetingTitle}
-              onChangeText={setMeetingTitle}
-              accessibilityLabel="Meeting title"
-            />
+      <FormField
+        label="Title"
+        placeholder="Monthly general meeting"
+        value={meetingTitle}
+        onChangeText={setMeetingTitle}
+        accessibilityLabel="Meeting title"
+      />
 
-            <Text style={styles.fieldLabel}>Date &amp; time</Text>
-            <DateField
-              mode="datetime"
-              value={meetingDate}
-              onChange={setMeetingDate}
-              placeholder="Pick a date and time"
-              accessibilityLabel="Meeting date"
-            />
+      <Text style={styles.fieldLabel}>Date &amp; time</Text>
+      <DateField
+        mode="datetime"
+        value={meetingDate}
+        onChange={setMeetingDate}
+        placeholder="Pick a date and time"
+        accessibilityLabel="Meeting date"
+      />
 
-            <Text style={styles.fieldLabel}>Location (optional)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Clubhouse / Google Meet"
-              value={meetingLocation}
-              onChangeText={setMeetingLocation}
-              accessibilityLabel="Meeting location"
-            />
+      <FormField
+        label="Location (optional)"
+        placeholder="Clubhouse / Google Meet"
+        value={meetingLocation}
+        onChangeText={setMeetingLocation}
+        accessibilityLabel="Meeting location"
+      />
 
-            <Text style={styles.fieldLabel}>Agenda (optional)</Text>
-            <TextInput
-              style={[styles.input, { minHeight: 64 }]}
-              placeholder="What will be discussed?"
-              value={meetingDescription}
-              onChangeText={setMeetingDescription}
-              multiline
-              accessibilityLabel="Meeting agenda"
-            />
+      <FormField
+        label="Agenda (optional)"
+        style={{ minHeight: 64 }}
+        placeholder="What will be discussed?"
+        value={meetingDescription}
+        onChangeText={setMeetingDescription}
+        multiline
+        accessibilityLabel="Meeting agenda"
+      />
 
-            <AppButton
-              label={
-                loading
-                  ? "Saving..."
-                  : editingMeeting
-                    ? "Save changes"
-                    : "Schedule meeting"
-              }
-              onPress={onSubmit}
-              disabled={loading || meetingTitle.trim().length === 0}
-            />
+      <AppButton
+        label={
+          loading
+            ? "Saving..."
+            : editingMeeting
+              ? "Save changes"
+              : "Schedule meeting"
+        }
+        onPress={onSubmit}
+        disabled={loading || meetingTitle.trim().length === 0}
+      />
 
-            {editingMeeting && editingMeeting.status === "scheduled" ? (
-              <>
-                <View style={styles.separator} />
-                <Text style={styles.fieldLabel}>Actions</Text>
-                <Pressable
-                  onPress={confirmComplete}
-                  disabled={loading}
-                  style={[styles.inlineButton, loading && styles.buttonDisabled]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Mark meeting completed"
-                >
-                  <Text style={styles.inlineButtonText}>Mark completed</Text>
-                </Pressable>
-                <Pressable
-                  onPress={confirmCancelMeeting}
-                  disabled={loading}
-                  style={[styles.dangerButton, loading && styles.buttonDisabled]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Cancel meeting"
-                >
-                  <Text style={styles.dangerButtonText}>Cancel meeting</Text>
-                </Pressable>
-              </>
-            ) : null}
-          </ScrollView>
-        </Pressable>
-      </Pressable>
-    </Modal>
+      {editingMeeting && editingMeeting.status === "scheduled" ? (
+        <>
+          <View style={styles.separator} />
+          <Text style={styles.fieldLabel}>Actions</Text>
+          <AppButton
+            variant="secondary"
+            label="Mark completed"
+            onPress={confirmComplete}
+            disabled={loading}
+            accessibilityLabel="Mark meeting completed"
+          />
+          <AppButton
+            variant="danger"
+            label="Cancel meeting"
+            onPress={confirmCancelMeeting}
+            disabled={loading}
+            accessibilityLabel="Cancel meeting"
+          />
+        </>
+      ) : null}
+    </BottomSheet>
   );
 }

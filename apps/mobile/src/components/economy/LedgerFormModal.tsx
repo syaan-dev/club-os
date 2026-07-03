@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { styles } from "../../styles";
 import { useDues } from "../../context/domainHooks";
 import { useUi } from "../../context/domainHooks";
 import type { TransactionType } from "../../types";
 import { AppButton } from "../AppButton";
+import { BottomSheet } from "../BottomSheet";
+import { FormField } from "../FormField";
+import { SegmentedControl } from "../SegmentedControl";
 
 // Record a manual ledger transaction (leadership only). Owns its own form
 // state and commits through the dues domain hook.
@@ -48,89 +49,60 @@ export function LedgerFormModal({
   };
 
   return (
-    <Modal
+    <BottomSheet
       visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
+      title="New transaction"
+      onClose={onClose}
+      scroll
     >
-      <Pressable style={styles.sheetBackdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => {}}>
-          <View style={styles.sheetHandle} />
-          <Text style={styles.sheetTitle}>New transaction</Text>
-          <ScrollView
-            contentContainerStyle={{ gap: 12 }}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
-            <View style={styles.segmentRow}>
-              {(["income", "expense"] as TransactionType[]).map((option) => {
-                const active = txType === option;
-                return (
-                  <Pressable
-                    key={option}
-                    onPress={() => setTxType(option)}
-                    style={[styles.segment, active && styles.segmentActive]}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Transaction type ${option}`}
-                  >
-                    <Text
-                      style={
-                        active ? styles.segmentTextActive : styles.segmentText
-                      }
-                    >
-                      {option === "income" ? "Income" : "Expense"}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+      <SegmentedControl
+        value={txType}
+        onChange={setTxType}
+        accessibilityLabelFor={(option) => `Transaction type ${option.value}`}
+        options={[
+          { value: "income" as TransactionType, label: "Income" },
+          { value: "expense" as TransactionType, label: "Expense" },
+        ]}
+      />
 
-            <Text style={styles.fieldLabel}>Amount (INR)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="500"
-              keyboardType="numeric"
-              value={txAmount}
-              onChangeText={setTxAmount}
-              accessibilityLabel="Transaction amount"
-            />
+      <FormField
+        label="Amount (INR)"
+        placeholder="500"
+        keyboardType="numeric"
+        value={txAmount}
+        onChangeText={setTxAmount}
+        accessibilityLabel="Transaction amount"
+      />
 
-            <Text style={styles.fieldLabel}>Category</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Venue, Equipment, Sponsorship..."
-              value={txCategory}
-              onChangeText={setTxCategory}
-              accessibilityLabel="Transaction category"
-            />
+      <FormField
+        label="Category"
+        placeholder="Venue, Equipment, Sponsorship..."
+        value={txCategory}
+        onChangeText={setTxCategory}
+        accessibilityLabel="Transaction category"
+      />
 
-            <Text style={styles.fieldLabel}>Payment method</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="UPI"
-              value={txMethod}
-              onChangeText={setTxMethod}
-              accessibilityLabel="Payment method"
-            />
+      <FormField
+        label="Payment method"
+        placeholder="UPI"
+        value={txMethod}
+        onChangeText={setTxMethod}
+        accessibilityLabel="Payment method"
+      />
 
-            <Text style={styles.fieldLabel}>Description (optional)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Hall rent for June meet"
-              value={txDescription}
-              onChangeText={setTxDescription}
-              accessibilityLabel="Transaction description"
-            />
+      <FormField
+        label="Description (optional)"
+        placeholder="Hall rent for June meet"
+        value={txDescription}
+        onChangeText={setTxDescription}
+        accessibilityLabel="Transaction description"
+      />
 
-            <AppButton
-              label={loading ? "Saving..." : "Record transaction"}
-              onPress={onSubmit}
-              disabled={loading}
-            />
-          </ScrollView>
-        </Pressable>
-      </Pressable>
-    </Modal>
+      <AppButton
+        label={loading ? "Saving..." : "Record transaction"}
+        onPress={onSubmit}
+        disabled={loading}
+      />
+    </BottomSheet>
   );
 }

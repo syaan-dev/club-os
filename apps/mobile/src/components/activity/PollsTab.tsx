@@ -5,6 +5,7 @@ import { useActivities, useUi } from "../../context/domainHooks";
 import type { Poll } from "../../types";
 import { formatCountdown, formatDateTime } from "./format";
 import { PollDetailModal } from "./PollDetailModal";
+import { AppButton } from "../AppButton";
 
 // Returns the winning option index for a closed poll, or -1 when there are no
 // votes or the top is tied. Used for the one-line "X won" history summary.
@@ -134,14 +135,12 @@ export function PollsTab({
         ) : null}
         {canManageActivities ? (
           <View style={styles.rowActions}>
-            <Pressable
-              style={styles.inlineButton}
+            <AppButton
+              variant="secondary"
+              label="Close poll"
               onPress={() => closePoll(poll.id)}
-              accessibilityRole="button"
               accessibilityLabel={`Close poll ${poll.question}`}
-            >
-              <Text style={styles.inlineButtonText}>Close poll</Text>
-            </Pressable>
+            />
           </View>
         ) : null}
       </View>
@@ -189,7 +188,7 @@ export function PollsTab({
     <View style={styles.card}>
       <View style={styles.sectionHeaderRow}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.cardTitle}>Polls</Text>          
+          <Text style={styles.cardTitle}>Polls</Text>
         </View>
         {canManageActivities ? (
           <Pressable

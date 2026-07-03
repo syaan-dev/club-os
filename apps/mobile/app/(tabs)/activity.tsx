@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
-import { styles } from "../../src/styles";
 import { useActivities } from "../../src/context/domainHooks";
 import type { Announcement, ClubMeeting, Poll } from "../../src/types";
+import { SegmentedControl } from "../../src/components/SegmentedControl";
 import { TabScreenShell } from "../../src/components/TabScreenShell";
 import { MeetingsTab } from "../../src/components/activity/MeetingsTab";
 import { PollsTab } from "../../src/components/activity/PollsTab";
@@ -29,7 +28,9 @@ export default function ActivityScreen() {
   // Create sheets are leadership-only and kept separate from the read-only
   // lists so members only ever see the history.
   const [meetingFormOpen, setMeetingFormOpen] = useState(false);
-  const [editingMeeting, setEditingMeeting] = useState<ClubMeeting | null>(null);
+  const [editingMeeting, setEditingMeeting] = useState<ClubMeeting | null>(
+    null,
+  );
   const [pollFormOpen, setPollFormOpen] = useState(false);
   const [editingPoll, setEditingPoll] = useState<Poll | null>(null);
   const [announceFormOpen, setAnnounceFormOpen] = useState(false);
@@ -77,35 +78,16 @@ export default function ActivityScreen() {
 
   return (
     <TabScreenShell>
-      <View style={styles.segmentRow}>
-        {ACTIVITY_TABS.map((option) => {
-          const active = tab === option.value;
-          const showBadge =
-            option.value === "announcements" && unreadAnnouncements > 0;
-          return (
-            <Pressable
-              key={option.value}
-              onPress={() => setTab(option.value)}
-              style={[styles.segment, active && styles.segmentActive]}
-              accessibilityRole="button"
-              accessibilityLabel={`${option.label} tab`}
-            >
-              <Text
-                style={active ? styles.segmentTextActive : styles.segmentText}
-              >
-                {option.label}
-              </Text>
-              {showBadge ? (
-                <View style={styles.segmentBadge}>
-                  <Text style={styles.segmentBadgeText}>
-                    {unreadAnnouncements > 99 ? "99+" : unreadAnnouncements}
-                  </Text>
-                </View>
-              ) : null}
-            </Pressable>
-          );
-        })}
-      </View>
+      <SegmentedControl
+        value={tab}
+        onChange={setTab}
+        accessibilityLabelFor={(option) => `${option.label} tab`}
+        options={ACTIVITY_TABS.map((option) =>
+          option.value === "announcements"
+            ? { ...option, badge: unreadAnnouncements }
+            : option,
+        )}
+      />
 
       {tab === "meetings" ? (
         <MeetingsTab

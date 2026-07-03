@@ -18,12 +18,8 @@ export function PlansTab({
   onNewCycle: () => void;
   onEditCycle: (cycle: DuesCycle) => void;
 }) {
-  const {
-    duesPlans,
-    duesCycles,
-    canManageDues,
-    ensureAutoDuesCycles,
-  } = useDues();
+  const { duesPlans, duesCycles, canManageDues, ensureAutoDuesCycles } =
+    useDues();
   const { loading } = useUi();
 
   if (!canManageDues) {

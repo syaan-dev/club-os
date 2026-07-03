@@ -22,11 +22,6 @@ export const setupStyles = StyleSheet.create({
     color: colors.textMuted,
     marginTop: 2,
   },
-  sheetLabel: {
-    fontSize: 13,
-    color: colors.textSecondary,
-    marginBottom: -4,
-  },
   emailStatusRow: {
     flexDirection: "row",
     alignItems: "center",

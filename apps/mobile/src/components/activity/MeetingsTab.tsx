@@ -48,12 +48,8 @@ export function MeetingsTab({
   onNewMeeting: () => void;
   onEditMeeting: (meeting: ClubMeeting) => void;
 }) {
-  const {
-    meetings,
-    activityLoading,
-    canManageActivities,
-    setMeetingRsvp,
-  } = useActivities();
+  const { meetings, activityLoading, canManageActivities, setMeetingRsvp } =
+    useActivities();
 
   const [selectedPastMeeting, setSelectedPastMeeting] =
     useState<ClubMeeting | null>(null);
@@ -196,7 +192,7 @@ export function MeetingsTab({
     <View style={styles.card}>
       <View style={styles.sectionHeaderRow}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.cardTitle}>Meetings</Text>          
+          <Text style={styles.cardTitle}>Meetings</Text>
         </View>
         {canManageActivities ? (
           <Pressable

@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Modal, Platform, Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import DateTimePicker, {
   DateTimePickerAndroid,
   type DateTimePickerEvent,
 } from "@react-native-community/datetimepicker";
 import { styles, colors } from "../styles";
+import { BottomSheet } from "./BottomSheet";
 
 type DateFieldMode = "date" | "datetime";
 
@@ -99,51 +100,38 @@ export function DateField({
       </Pressable>
 
       {Platform.OS === "ios" ? (
-        <Modal
-          visible={iosOpen}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setIosOpen(false)}
-        >
-          <Pressable
-            style={styles.sheetBackdrop}
-            onPress={() => setIosOpen(false)}
-          >
-            <Pressable style={styles.sheet} onPress={() => {}}>
-              <View style={styles.sheetHandle} />
-              <View style={styles.dateFieldPickerActions}>
-                <Pressable
-                  onPress={() => setIosOpen(false)}
-                  accessibilityRole="button"
-                  accessibilityLabel="Cancel date selection"
-                >
-                  <Text style={styles.dateFieldCancel}>Cancel</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => {
-                    commit(draft);
-                    setIosOpen(false);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Confirm date selection"
-                >
-                  <Text style={styles.dateFieldDone}>Done</Text>
-                </Pressable>
-              </View>
-              <DateTimePicker
-                value={draft}
-                mode={mode}
-                display="spinner"
-                themeVariant="light"
-                onChange={(_event: DateTimePickerEvent, picked?: Date) => {
-                  if (picked) {
-                    setDraft(picked);
-                  }
-                }}
-              />
+        <BottomSheet visible={iosOpen} onClose={() => setIosOpen(false)}>
+          <View style={styles.dateFieldPickerActions}>
+            <Pressable
+              onPress={() => setIosOpen(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Cancel date selection"
+            >
+              <Text style={styles.dateFieldCancel}>Cancel</Text>
             </Pressable>
-          </Pressable>
-        </Modal>
+            <Pressable
+              onPress={() => {
+                commit(draft);
+                setIosOpen(false);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Confirm date selection"
+            >
+              <Text style={styles.dateFieldDone}>Done</Text>
+            </Pressable>
+          </View>
+          <DateTimePicker
+            value={draft}
+            mode={mode}
+            display="spinner"
+            themeVariant="light"
+            onChange={(_event: DateTimePickerEvent, picked?: Date) => {
+              if (picked) {
+                setDraft(picked);
+              }
+            }}
+          />
+        </BottomSheet>
       ) : null}
     </View>
   );

@@ -1,16 +1,17 @@
 import { useState } from "react";
-import {
-  Alert,
-  Image,
-  Modal,
-  Pressable,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import { styles } from "../../src/styles";
-import { useClubs, useMembers, useProfile, useAuth, useUi } from "../../src/context/domainHooks";
+import {
+  useClubs,
+  useMembers,
+  useProfile,
+  useAuth,
+  useUi,
+} from "../../src/context/domainHooks";
 import { AppButton } from "../../src/components/AppButton";
+import { AvatarPicker } from "../../src/components/AvatarPicker";
+import { BottomSheet } from "../../src/components/BottomSheet";
+import { FormField } from "../../src/components/FormField";
 import { TabScreenShell } from "../../src/components/TabScreenShell";
 import { openPrivacy, openTerms } from "../../src/legal/policies";
 
@@ -192,176 +193,107 @@ export default function SetupScreen() {
       </View>
 
       {/* Club profile sheet (owner only) */}
-      <Modal
+      <BottomSheet
         visible={clubSheetOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setClubSheetOpen(false)}
+        title="Club profile"
+        onClose={() => setClubSheetOpen(false)}
       >
-        <Pressable
-          style={styles.sheetBackdrop}
-          onPress={() => setClubSheetOpen(false)}
-        >
-          <Pressable style={styles.sheet} onPress={() => {}}>
-            <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>Club profile</Text>
-            <Pressable
-              style={styles.avatarPicker}
-              onPress={pickAndUploadClubLogo}
-              disabled={uploadingClubLogo}
-              accessibilityRole="button"
-              accessibilityLabel="Change club logo"
-            >
-              <View style={styles.avatarPickerCircle}>
-                {clubLogoUrl ? (
-                  <Image
-                    source={{ uri: clubLogoUrl }}
-                    style={styles.avatarPickerImage}
-                  />
-                ) : (
-                  <Text style={styles.avatarPickerGlyph}>＋</Text>
-                )}
-              </View>
-              <Text style={styles.avatarPickerHint}>
-                {uploadingClubLogo
-                  ? "Uploading…"
-                  : clubLogoUrl
-                    ? "Change logo"
-                    : "Add logo"}
-              </Text>
-            </Pressable>
-            <Text style={styles.sheetLabel}>Club name</Text>
-            <TextInput
-              value={clubName}
-              onChangeText={setClubName}
-              placeholder="Club name"
-              placeholderTextColor={styles.setupRowMeta.color}
-              style={styles.input}
-            />
-            <Text style={styles.sheetLabel}>Description</Text>
-            <TextInput
-              value={clubDescription}
-              onChangeText={setClubDescription}
-              placeholder="What is this club about?"
-              placeholderTextColor={styles.setupRowMeta.color}
-              style={[styles.input, { minHeight: 72 }]}
-              multiline
-            />
-            <AppButton
-              label={loading ? "Saving..." : "Save changes"}
-              onPress={onSaveClub}
-              disabled={loading || !clubName.trim()}
-            />
-          </Pressable>
-        </Pressable>
-      </Modal>
+        <AvatarPicker
+          imageUrl={clubLogoUrl}
+          uploading={uploadingClubLogo}
+          onPress={pickAndUploadClubLogo}
+          noun="logo"
+          accessibilityLabel="Change club logo"
+        />
+        <FormField
+          label="Club name"
+          value={clubName}
+          onChangeText={setClubName}
+          placeholder="Club name"
+        />
+        <FormField
+          label="Description"
+          value={clubDescription}
+          onChangeText={setClubDescription}
+          placeholder="What is this club about?"
+          style={{ minHeight: 72 }}
+          multiline
+        />
+        <AppButton
+          label={loading ? "Saving..." : "Save changes"}
+          onPress={onSaveClub}
+          disabled={loading || !clubName.trim()}
+        />
+      </BottomSheet>
 
       {/* Your profile sheet (any member) */}
-      <Modal
+      <BottomSheet
         visible={profileSheetOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setProfileSheetOpen(false)}
+        title="Your profile"
+        onClose={() => setProfileSheetOpen(false)}
       >
-        <Pressable
-          style={styles.sheetBackdrop}
-          onPress={() => setProfileSheetOpen(false)}
-        >
-          <Pressable style={styles.sheet} onPress={() => {}}>
-            <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>Your profile</Text>
-            <Pressable
-              style={styles.avatarPicker}
-              onPress={pickAndUploadAvatar}
-              disabled={uploadingAvatar}
-              accessibilityRole="button"
-              accessibilityLabel="Change your profile photo"
-            >
-              <View style={styles.avatarPickerCircle}>
-                {onboardAvatarUrl ? (
-                  <Image
-                    source={{ uri: onboardAvatarUrl }}
-                    style={styles.avatarPickerImage}
-                  />
-                ) : (
-                  <Text style={styles.avatarPickerGlyph}>＋</Text>
-                )}
-              </View>
-              <Text style={styles.avatarPickerHint}>
-                {uploadingAvatar
-                  ? "Uploading…"
-                  : onboardAvatarUrl
-                    ? "Change photo"
-                    : "Add photo"}
+        <AvatarPicker
+          imageUrl={onboardAvatarUrl}
+          uploading={uploadingAvatar}
+          onPress={pickAndUploadAvatar}
+          noun="photo"
+          accessibilityLabel="Change your profile photo"
+        />
+        <FormField
+          label="Name"
+          value={onboardName}
+          onChangeText={setOnboardName}
+          placeholder="Your name"
+        />
+        <FormField
+          label="Email"
+          value={onboardEmail}
+          onChangeText={setOnboardEmail}
+          placeholder="you@email.com"
+          keyboardType="email-address"
+          autoCapitalize="none"
+        />
+        {onboardEmail.trim().length > 0 ? (
+          emailVerified ? (
+            <View style={styles.emailStatusRow}>
+              <Text style={styles.emailStatusVerified}>✓ Email verified</Text>
+            </View>
+          ) : (
+            <View style={styles.emailStatusRow}>
+              <Text style={styles.emailStatusPending}>
+                {emailPending
+                  ? "Verification pending — check your inbox."
+                  : "Email not verified yet."}
               </Text>
-            </Pressable>
-            <Text style={styles.sheetLabel}>Name</Text>
-            <TextInput
-              value={onboardName}
-              onChangeText={setOnboardName}
-              placeholder="Your name"
-              placeholderTextColor={styles.setupRowMeta.color}
-              style={styles.input}
-            />
-            <Text style={styles.sheetLabel}>Email</Text>
-            <TextInput
-              value={onboardEmail}
-              onChangeText={setOnboardEmail}
-              placeholder="you@email.com"
-              placeholderTextColor={styles.setupRowMeta.color}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              style={styles.input}
-            />
-            {onboardEmail.trim().length > 0 ? (
-              emailVerified ? (
-                <View style={styles.emailStatusRow}>
-                  <Text style={styles.emailStatusVerified}>✓ Email verified</Text>
-                </View>
-              ) : (
-                <View style={styles.emailStatusRow}>
-                  <Text style={styles.emailStatusPending}>
-                    {emailPending
-                      ? "Verification pending — check your inbox."
-                      : "Email not verified yet."}
-                  </Text>
-                  <Pressable
-                    onPress={resendEmailVerification}
-                    disabled={loading}
-                    accessibilityRole="button"
-                    accessibilityLabel="Resend verification email"
-                  >
-                    <Text style={styles.emailStatusAction}>
-                      Resend link
-                    </Text>
-                  </Pressable>
-                </View>
-              )
-            ) : null}
-            <Text style={styles.sheetLabel}>Location (optional)</Text>
-            <TextInput
-              value={onboardLocation}
-              onChangeText={setOnboardLocation}
-              placeholder="City"
-              placeholderTextColor={styles.setupRowMeta.color}
-              style={styles.input}
-            />
-            <Text style={styles.sheetLabel}>Skills (optional)</Text>
-            <TextInput
-              value={onboardSkills}
-              onChangeText={setOnboardSkills}
-              placeholder="e.g. accounting, events"
-              placeholderTextColor={styles.setupRowMeta.color}
-              style={styles.input}
-            />
-            <AppButton
-              label={loading ? "Saving..." : "Save profile"}
-              onPress={onSaveProfile}
-              disabled={loading || !onboardName.trim() || !onboardEmail.trim()}
-            />
-          </Pressable>
-        </Pressable>
-      </Modal>
+              <Pressable
+                onPress={resendEmailVerification}
+                disabled={loading}
+                accessibilityRole="button"
+                accessibilityLabel="Resend verification email"
+              >
+                <Text style={styles.emailStatusAction}>Resend link</Text>
+              </Pressable>
+            </View>
+          )
+        ) : null}
+        <FormField
+          label="Location (optional)"
+          value={onboardLocation}
+          onChangeText={setOnboardLocation}
+          placeholder="City"
+        />
+        <FormField
+          label="Skills (optional)"
+          value={onboardSkills}
+          onChangeText={setOnboardSkills}
+          placeholder="e.g. accounting, events"
+        />
+        <AppButton
+          label={loading ? "Saving..." : "Save profile"}
+          onPress={onSaveProfile}
+          disabled={loading || !onboardName.trim() || !onboardEmail.trim()}
+        />
+      </BottomSheet>
     </TabScreenShell>
   );
 }

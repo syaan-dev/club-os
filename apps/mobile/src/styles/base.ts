@@ -49,6 +49,9 @@ export const baseStyles = StyleSheet.create({
     color: colors.textPrimary,
     backgroundColor: colors.surfaceAlt,
   },
+  inputMultiline: {
+    minHeight: 64,
+  },
   button: {
     backgroundColor: colors.brand,
     borderRadius: 10,

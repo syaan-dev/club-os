@@ -42,12 +42,6 @@ export const authStyles = StyleSheet.create({
     marginTop: -6,
     lineHeight: 20,
   },
-  inputLabel: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.textSecondary,
-    marginBottom: -4,
-  },
   authFooter: {
     textAlign: "center",
     fontSize: 12,

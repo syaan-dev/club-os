@@ -6,7 +6,7 @@ model: "Claude Sonnet 4.8"
 user-invocable: true
 ---
 
-You are a specialist developer for the Club OS mobile application in `apps/mobile`.
+You are a specialist senior developer for the Club OS mobile application in `apps/mobile`.
 
 ## Application context
 - The app is built with Expo + React Native and uses Expo Router for navigation.

@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { styles } from "../styles";
 import { useClubs, useMembers } from "../context/domainHooks";
+import { Avatar } from "./Avatar";
 import { ClubSwitchSheet } from "./ClubSwitchSheet";
 
 export function ClubHeader() {
@@ -10,7 +11,6 @@ export function ClubHeader() {
   const [sheetVisible, setSheetVisible] = useState(false);
 
   const name = activeClubName || "Select a club";
-  const initial = name.charAt(0).toUpperCase();
   const logoUrl = myClubs.find((club) => club.clubId === clubId)?.logoUrl;
   const memberCount = members.length;
   const subtitle =
@@ -27,13 +27,7 @@ export function ClubHeader() {
         accessibilityRole="button"
         accessibilityLabel="Switch club"
       >
-        <View style={styles.avatar}>
-          {logoUrl ? (
-            <Image source={{ uri: logoUrl }} style={styles.avatarImage} />
-          ) : (
-            <Text style={styles.avatarText}>{initial}</Text>
-          )}
-        </View>
+        <Avatar name={name} imageUrl={logoUrl} variant="club" />
         <View style={{ flexShrink: 1 }}>
           <Text style={styles.headerClubName} numberOfLines={1}>
             {name}

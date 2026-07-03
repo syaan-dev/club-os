@@ -1,7 +1,9 @@
-import { Image, Pressable, Text, TextInput, View } from "react-native";
-import { styles, colors } from "../src/styles";
+import { Text, View } from "react-native";
+import { styles } from "../src/styles";
 import { useClubs, useUi } from "../src/context/domainHooks";
 import { AppButton } from "../src/components/AppButton";
+import { AvatarPicker } from "../src/components/AvatarPicker";
+import { FormField } from "../src/components/FormField";
 import { OnboardingShell } from "../src/components/OnboardingShell";
 
 export default function ClubScreen() {
@@ -21,46 +23,24 @@ export default function ClubScreen() {
     <OnboardingShell showLoading>
       <View style={styles.authCard}>
         <Text style={styles.authHeading}>Create a club</Text>
-        <Pressable
-          style={styles.avatarPicker}
+        <AvatarPicker
+          imageUrl={clubLogoUrl}
+          uploading={uploadingClubLogo}
           onPress={pickAndUploadClubLogo}
-          disabled={uploadingClubLogo}
-          accessibilityRole="button"
+          noun="logo"
           accessibilityLabel="Add a club logo"
-        >
-          <View style={styles.avatarPickerCircle}>
-            {clubLogoUrl ? (
-              <Image
-                source={{ uri: clubLogoUrl }}
-                style={styles.avatarPickerImage}
-              />
-            ) : (
-              <Text style={styles.avatarPickerGlyph}>＋</Text>
-            )}
-          </View>
-          <Text style={styles.avatarPickerHint}>
-            {uploadingClubLogo
-              ? "Uploading…"
-              : clubLogoUrl
-                ? "Change logo"
-                : "Add logo"}
-          </Text>
-        </Pressable>
-        <Text style={styles.inputLabel}>Club name</Text>
-        <TextInput
+        />
+        <FormField
+          label="Club name"
           value={clubName}
           onChangeText={setClubName}
           placeholder="Club name"
-          placeholderTextColor={colors.textMuted}
-          style={styles.input}
         />
-        <Text style={styles.inputLabel}>Description</Text>
-        <TextInput
+        <FormField
+          label="Description"
           value={clubDescription}
           onChangeText={setClubDescription}
           placeholder="What's this club about?"
-          placeholderTextColor={colors.textMuted}
-          style={styles.input}
         />
         <AppButton
           label="Create club"

@@ -5,7 +5,6 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -13,6 +12,7 @@ import { StatusBar } from "expo-status-bar";
 import { styles, colors } from "../src/styles";
 import { useAuth } from "../src/context/domainHooks";
 import { AppButton } from "../src/components/AppButton";
+import { FormField } from "../src/components/FormField";
 import { Logo } from "../src/components/Logo";
 import { openPrivacy, openTerms } from "../src/legal/policies";
 
@@ -58,32 +58,28 @@ export default function OtpScreen() {
 
             {!otpSent ? (
               <>
-                <Text style={styles.inputLabel}>Phone number</Text>
-                <TextInput
+                <FormField
+                  label="Phone number"
                   value={phone}
                   onChangeText={setPhone}
                   placeholder="Phone number"
-                  placeholderTextColor={colors.textMuted}
                   keyboardType="phone-pad"
                   autoComplete="tel"
                   textContentType="telephoneNumber"
                   returnKeyType="done"
-                  style={styles.input}
                   editable={!loading}
                 />
               </>
             ) : (
               <>
-                <Text style={styles.inputLabel}>Verification code</Text>
-                <TextInput
+                <FormField
+                  label="Verification code"
                   value={otp}
                   onChangeText={setOtp}
                   placeholder="6-digit OTP"
-                  placeholderTextColor={colors.textMuted}
                   keyboardType="number-pad"
                   autoComplete="one-time-code"
                   textContentType="oneTimeCode"
-                  style={styles.input}
                   maxLength={6}
                   autoFocus
                   editable={!loading}

@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
-import { styles } from "../../src/styles";
 import { useDues } from "../../src/context/domainHooks";
 import type { DuesCycle, DuesPlan } from "../../src/types";
+import { SegmentedControl } from "../../src/components/SegmentedControl";
 import { TabScreenShell } from "../../src/components/TabScreenShell";
 import { DuesTab } from "../../src/components/economy/DuesTab";
 import { LedgerTab } from "../../src/components/economy/LedgerTab";
@@ -53,26 +52,12 @@ export default function EconomyScreen() {
 
   return (
     <TabScreenShell>
-      <View style={styles.segmentRow}>
-        {ECONOMY_TABS.map((option) => {
-          const active = tab === option.value;
-          return (
-            <Pressable
-              key={option.value}
-              onPress={() => setTab(option.value)}
-              style={[styles.segment, active && styles.segmentActive]}
-              accessibilityRole="button"
-              accessibilityLabel={`${option.label} tab`}
-            >
-              <Text
-                style={active ? styles.segmentTextActive : styles.segmentText}
-              >
-                {option.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <SegmentedControl
+        value={tab}
+        onChange={setTab}
+        accessibilityLabelFor={(option) => `${option.label} tab`}
+        options={ECONOMY_TABS}
+      />
 
       {tab === "dues" ? <DuesTab /> : null}
 
