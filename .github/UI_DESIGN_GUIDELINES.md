@@ -7,12 +7,46 @@ closest match rather than inventing new structure.
 
 ---
 
-## 1. Foundations
+## 1. Current application shape
+
+### App stack
+- **Expo + React Native + Expo Router.** Route files live in
+  [`../apps/mobile/app`](../apps/mobile/app).
+- **Global providers** are set in
+  [`../apps/mobile/app/_layout.tsx`](../apps/mobile/app/_layout.tsx):
+  `SafeAreaProvider`, `ClubOsProvider`, and the root-level `Toast`.
+- **Single shared style entry point:** use
+  [`../apps/mobile/src/styles.ts`](../apps/mobile/src/styles.ts), which merges
+  the area style modules under `src/styles/`.
+
+### Route structure
+- **Onboarding / pre-club flow:** `index.tsx`, `home.tsx`, `club.tsx`,
+  `profile-setup.tsx`, `member-requests.tsx`, `member-profile.tsx`
+- **In-club flow:** `app/(tabs)/members.tsx`, `activity.tsx`, `economy.tsx`,
+  `setup.tsx`
+- **Tabs use text/emoji glyphs**, not an icon library. Reference:
+  [`../apps/mobile/app/(tabs)/_layout.tsx`](../apps/mobile/app/(tabs)/_layout.tsx)
+
+### Design summary
+- The app is a **light, card-based mobile UI** with soft surfaces, subtle
+  borders, rounded corners, and simple text-glyph iconography.
+- Pre-club screens are **centered onboarding cards** with the Club OS logo and
+  focused forms.
+- In-club screens are **header + tab/workspace layouts** with segmented
+  sub-navigation, list rows, sheets, and action cards.
+- Data-heavy features still stay visually simple: the app prefers **cards,
+  pills, chips, segmented controls, and bottom sheets** over dense tables or
+  complex menus.
+
+---
+
+## 2. Foundations
 
 ### Theme
 - **Single light theme.** All colors come from the `colors` object in
-  [src/styles.ts](src/styles.ts). Never hard-code hex values in components —
-  add or reuse a token in `colors` instead.
+  [`../apps/mobile/src/styles.ts`](../apps/mobile/src/styles.ts). Never
+  hard-code hex values in components — add or reuse a token in `colors`
+  instead.
 - The few inline hex values that remain (e.g. white button text `#ffffff`) are
   the exception, not the rule. Prefer a token.
 
@@ -52,13 +86,13 @@ Reuse these rather than ad-hoc font sizes:
 
 ---
 
-## 2. Screen scaffolds
+## 3. Screen scaffolds
 
 Every screen is wrapped in one of three shells. **Do not** build a raw
 `SafeAreaView` per screen — pick the matching shell.
 
 ### `OnboardingShell` — pre-club / auth-style screens
-[src/components/OnboardingShell.tsx](src/components/OnboardingShell.tsx)
+[`../apps/mobile/src/components/OnboardingShell.tsx`](../apps/mobile/src/components/OnboardingShell.tsx)
 - Used by: sign-in, home (club list), create club, profile setup, member
   onboarding, membership requests.
 - Centered content on `bg`, brand `Logo` on top, `KeyboardAvoidingView`,
@@ -67,20 +101,49 @@ Every screen is wrapped in one of three shells. **Do not** build a raw
 - Screens supply their own `authCard` blocks as children.
 
 ### `TabScreenShell` — inside-a-club tab screens
-[src/components/TabScreenShell.tsx](src/components/TabScreenShell.tsx)
+[`../apps/mobile/src/components/TabScreenShell.tsx`](../apps/mobile/src/components/TabScreenShell.tsx)
 - Used by: Members, Activity, Economy, Setup tabs.
 - Renders the `ClubHeader` (club avatar, name, role, switch chevron) then a
   scrollable `container`.
 - Pass `showLoading` to show a centered spinner while `loading`.
 
 ### Sign-in screen
-[app/index.tsx](app/index.tsx) is the reference implementation for the
+[`../apps/mobile/app/index.tsx`](../apps/mobile/app/index.tsx) is the reference
+implementation for the
 `auth*` visual style (logo, `authCard`, `inputLabel` + `input`, primary
 `AppButton`, footer link). New auth-adjacent screens should mirror it.
 
 ---
 
-## 3. Core building blocks
+## 4. Shared UI components currently used
+
+These are the reusable UI components currently in active use across the mobile
+app. Prefer extending or reusing them over creating parallel one-off patterns.
+
+| Component | Path | Purpose | Current usage |
+| --- | --- | --- | --- |
+| `AppButton` | [`../apps/mobile/src/components/AppButton.tsx`](../apps/mobile/src/components/AppButton.tsx) | Primary CTA button | Auth, onboarding, members, setup, forms |
+| `Logo` | [`../apps/mobile/src/components/Logo.tsx`](../apps/mobile/src/components/Logo.tsx) | Brand mark + optional wordmark built from native views | Onboarding/auth shell |
+| `OnboardingShell` | [`../apps/mobile/src/components/OnboardingShell.tsx`](../apps/mobile/src/components/OnboardingShell.tsx) | Wrapper for pre-club flows | Sign-in, home, create club, profile setup, onboarding |
+| `TabScreenShell` | [`../apps/mobile/src/components/TabScreenShell.tsx`](../apps/mobile/src/components/TabScreenShell.tsx) | Wrapper for in-club tabs | Members, Activity, Economy, Setup |
+| `ClubHeader` | [`../apps/mobile/src/components/ClubHeader.tsx`](../apps/mobile/src/components/ClubHeader.tsx) | Active club identity block with role and member count | Top of all in-club tabs |
+| `ClubSwitchSheet` | [`../apps/mobile/src/components/ClubSwitchSheet.tsx`](../apps/mobile/src/components/ClubSwitchSheet.tsx) | Bottom sheet for switching clubs / going back to create-or-join flow | Opened from `ClubHeader` |
+| `InviteSheet` | [`../apps/mobile/src/components/InviteSheet.tsx`](../apps/mobile/src/components/InviteSheet.tsx) | Multi-mode member invite flow (contacts, denied state, share link) | Members tab |
+| `DateField` | [`../apps/mobile/src/components/DateField.tsx`](../apps/mobile/src/components/DateField.tsx) | Tap-to-open native date / datetime field | Activity and Economy forms |
+| `Toast` | [`../apps/mobile/src/components/Toast.tsx`](../apps/mobile/src/components/Toast.tsx) | Global transient success/error/info feedback | App root |
+| Activity modals | `src/components/activity/*Modal.tsx` | Create/edit/detail sheets for meetings, polls, and notices | Activity tab |
+| Economy modals | `src/components/economy/*FormModal.tsx` | Create/edit sheets for plans, cycles, and ledger entries | Economy tab |
+
+### Navigation-specific patterns
+- The tab bar uses **text/emoji glyphs** instead of icon dependencies.
+- Inside the Activity and Economy tabs, use the existing **segmented control**
+  pattern (`segmentRow`, `segment`, `segmentActive`) for sub-sections.
+- Root navigation is intentionally simple: onboarding stack first, then club
+  tabs after a club is opened.
+
+---
+
+## 5. Core building blocks
 
 ### Cards
 - **`card`** — standard in-club content card (surface, radius 14, border,
@@ -90,12 +153,20 @@ Every screen is wrapped in one of three shells. **Do not** build a raw
 
 ### Buttons
 - **Primary action:** always the shared `AppButton`
-  ([src/components/AppButton.tsx](src/components/AppButton.tsx)) — solid
-  `brand` fill, white text, auto disabled-opacity. One primary action per card.
+  ([`../apps/mobile/src/components/AppButton.tsx`](../apps/mobile/src/components/AppButton.tsx))
+  — solid `brand` fill, white text, auto disabled-opacity. One primary action
+  per card.
 - **Secondary / inline action:** `inlineButton` + `inlineButtonText` (soft
   accent background, accent text) for row-level actions like "Generate dues".
 - **Link action:** `inviteLink` / `inviteLinkText` (accent text, no fill) for
   low-emphasis actions and the "＋ New" pattern.
+
+### Branding
+- Use the shared `Logo` component
+  ([`../apps/mobile/src/components/Logo.tsx`](../apps/mobile/src/components/Logo.tsx))
+  for brand presentation. Do not recreate the mark or wordmark inline.
+- The app uses **text glyphs** like `＋`, `›`, `✓`, `⌄`, `▦`, and emoji where
+  a light icon treatment is needed.
 
 ### "＋ New" + edit-modal pattern
 This is the standard way to create/edit list items (used in Economy dues plans
@@ -151,6 +222,20 @@ Used for all create/edit/detail forms. Structure:
 - `sheet` already includes `paddingBottom: 40` for safe spacing above the edge.
 - Title reads `Edit …` vs `New …` based on whether an id is being edited.
 
+### Date/time fields
+- Use the shared `DateField`
+  ([`../apps/mobile/src/components/DateField.tsx`](../apps/mobile/src/components/DateField.tsx))
+  instead of free-text date input.
+- Android opens the native picker directly; iOS uses the same sheet visual
+  language with Cancel/Done actions.
+
+### Global feedback
+- Transient action feedback should go through the root `Toast`
+  ([`../apps/mobile/src/components/Toast.tsx`](../apps/mobile/src/components/Toast.tsx))
+  rather than ad-hoc inline banners.
+- Data / action hooks should surface success or failure through the existing
+  context helpers instead of screen-local notification systems.
+
 ### Inputs
 - Always `styles.input` with `placeholderTextColor={colors.textMuted}`.
 - Precede important inputs with an `inputLabel`.
@@ -168,6 +253,8 @@ styles rather than a picker.
 - Row title `memberName`, secondary line `memberMeta`, trailing meta
   `metaText`. Tappable rows are `Pressable` with an `accessibilityRole`/
   `accessibilityLabel`.
+- Avatar-based rows should reuse the current pattern: image if available,
+  otherwise initials in a filled circle.
 
 ### Status colors
 Map state to the semantic helpers: `paid` (green), `unpaid` (red), `warn`
@@ -175,7 +262,7 @@ Map state to the semantic helpers: `paid` (green), `unpaid` (red), `warn`
 
 ---
 
-## 4. Content & copy
+## 6. Content & copy
 
 - **No step numbers** in headings (no "1. …", "2. …").
 - **No filler subtext.** Drop lines that restate the obvious ("New members need
@@ -191,7 +278,7 @@ Map state to the semantic helpers: `paid` (green), `unpaid` (red), `warn`
 
 ---
 
-## 5. Accessibility
+## 7. Accessibility
 
 - Tappable non-button elements get `accessibilityRole="button"` and a
   descriptive `accessibilityLabel` (e.g. `Edit plan ${name}`, `New dues plan`).
@@ -201,14 +288,15 @@ Map state to the semantic helpers: `paid` (green), `unpaid` (red), `warn`
 
 ---
 
-## 6. Conventions & constraints
+## 8. Conventions & constraints
 
 - **No new dependencies** for UI. Build from React Native primitives + the
   existing style tokens. The brand `Logo` is drawn from native `View`s, not SVG.
 - **Centralize styles.** Add shared styles to `src/styles.ts`; only use inline
   styles for one-off layout tweaks (e.g. `marginTop`). Remove styles that become
   unused when you delete a screen.
-- **State & data** flow through `useClubOs()` ([src/ClubOsContext.tsx](src/ClubOsContext.tsx));
+- **State & data** flow through `useClubOs()`
+  ([`../apps/mobile/src/ClubOsContext.tsx`](../apps/mobile/src/ClubOsContext.tsx));
   screens stay presentational. Toast feedback uses the context's
   `setInfoText` / `setErrorText` helpers.
 - **Verify before done:** `npm run format`, `npx tsc --noEmit`, and `npx jest`
@@ -217,13 +305,15 @@ Map state to the semantic helpers: `paid` (green), `unpaid` (red), `warn`
 
 ---
 
-## 7. Quick checklist for a new screen
+## 9. Quick checklist for a new screen
 
 1. Pick the right shell (`OnboardingShell` vs `TabScreenShell`).
-2. Wrap content in `card` / `authCard`; one short heading, no step numbers.
-3. Inputs via `styles.input` + `inputLabel`; correct keyboard props.
-4. One primary `AppButton`; inline/link styles for secondary actions.
-5. Collections use the `＋ New` + shared edit-modal (bottom sheet) pattern.
-6. Colors and sizes from tokens/named styles only — no raw hex, no ad-hoc fonts.
-7. Add `accessibilityLabel`s to tappable rows.
-8. Run format, tsc, and jest.
+2. Check `.github/UI_DESIGN_GUIDELINES.md` and reuse the shared component
+   inventory before creating anything new.
+3. Wrap content in `card` / `authCard`; one short heading, no step numbers.
+4. Inputs via `styles.input` + `inputLabel`; use `DateField` for dates/times.
+5. One primary `AppButton`; inline/link styles for secondary actions.
+6. Collections use the `＋ New` + shared edit-modal (bottom sheet) pattern.
+7. Colors and sizes from tokens/named styles only — no raw hex, no ad-hoc fonts.
+8. Add `accessibilityLabel`s to tappable rows.
+9. Run format, tsc, and jest.
