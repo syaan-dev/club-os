@@ -33,13 +33,61 @@ automations, webhooks) can reuse the same authorized operations.
 Creates a club and bootstraps the caller as its active **owner**.
 
 **Request**
+
 ```json
 { "name": "Sunrise Runners", "description": "Weekend running club" }
 ```
+
 **Response `201`**
+
 ```json
-{ "club": { "id": "<uuid>", "name": "Sunrise Runners" }, "ownerMemberId": "<uuid>" }
+{
+  "club": { "id": "<uuid>", "name": "Sunrise Runners" },
+  "ownerMemberId": "<uuid>"
+}
 ```
+
+## 1b. `club-registration-guidance`
+
+Guidance-only endpoint for club creation. Returns recommended legal structures and
+state-wise document requirements for India.
+
+**Request**
+
+```json
+{ "stateCode": "KA", "purpose": "community", "operatingModel": "nonprofit" }
+```
+
+- `purpose` ∈ `community | sports | cultural | charitable | education | professional`
+- `operatingModel` ∈ `informal | nonprofit`
+
+**Response `200`**
+
+```json
+{
+  "countryCode": "IN",
+  "stateCode": "KA",
+  "stateName": "Karnataka",
+  "purpose": "community",
+  "operatingModel": "nonprofit",
+  "recommendations": [
+    {
+      "code": "society",
+      "name": "Society",
+      "description": "Member-run non-profit body ...",
+      "departmentName": "Registrar of Societies (State Government)",
+      "score": 5,
+      "reasons": ["Commonly used for local clubs and member-based operations."],
+      "documents": [
+        { "name": "Memorandum of Association (MoA)", "details": "..." }
+      ]
+    }
+  ],
+  "disclaimer": "This is educational guidance only and not legal advice ..."
+}
+```
+
+**Errors:** `404` unknown/unconfigured state code · `422` validation failure.
 
 ## 2. `create-invite`
 
@@ -47,13 +95,22 @@ Owner/treasurer invites someone by phone. Creates a pending `members` row plus a
 `club_invites` token (7-day expiry).
 
 **Request**
+
 ```json
-{ "clubId": "<uuid>", "phone": "+919876543210", "name": "Asha", "email": "asha@example.com" }
+{
+  "clubId": "<uuid>",
+  "phone": "+919876543210",
+  "name": "Asha",
+  "email": "asha@example.com"
+}
 ```
+
 **Response `201`**
+
 ```json
 { "inviteId": "<uuid>", "memberId": "<uuid>", "token": "invite_<uuid>" }
 ```
+
 **Errors:** `403` not a manager · `409` phone already on record.
 
 ## 3. `accept-invite`
@@ -62,13 +119,23 @@ The invited user (authenticated via their phone) claims and activates their
 membership.
 
 **Request**
+
 ```json
-{ "token": "invite_<uuid>", "name": "Asha Rao", "email": "asha@example.com", "location": "Pune", "skills": "Treasury" }
+{
+  "token": "invite_<uuid>",
+  "name": "Asha Rao",
+  "email": "asha@example.com",
+  "location": "Pune",
+  "skills": "Treasury"
+}
 ```
+
 **Response `200`**
+
 ```json
 { "memberId": "<uuid>", "clubId": "<uuid>" }
 ```
+
 **Errors:** `404` invite not found · `409` invite revoked/expired or nothing to claim.
 
 ## 4. `update-member-role`
@@ -77,13 +144,17 @@ Owner/treasurer changes a member's role. Only the **owner** may grant or remove
 the `owner` role.
 
 **Request**
+
 ```json
 { "clubId": "<uuid>", "memberId": "<uuid>", "role": "treasurer" }
 ```
+
 **Response `200`**
+
 ```json
 { "memberId": "<uuid>", "role": "treasurer" }
 ```
+
 **Errors:** `403` not a manager / not owner for owner changes · `404` member not found.
 
 ## 5. `create-dues-plan`
@@ -91,14 +162,31 @@ the `owner` role.
 Owner/treasurer defines a recurring dues plan.
 
 **Request**
+
 ```json
-{ "clubId": "<uuid>", "name": "Monthly Membership", "amount": 1000, "frequency": "monthly", "graceDays": 3 }
+{
+  "clubId": "<uuid>",
+  "name": "Monthly Membership",
+  "amount": 1000,
+  "frequency": "monthly",
+  "graceDays": 3
+}
 ```
+
 `frequency` ∈ `one_time | monthly | quarterly`.
 
 **Response `201`**
+
 ```json
-{ "plan": { "id": "<uuid>", "name": "Monthly Membership", "amount": "1000.00", "frequency": "monthly", "grace_days": 3 } }
+{
+  "plan": {
+    "id": "<uuid>",
+    "name": "Monthly Membership",
+    "amount": "1000.00",
+    "frequency": "monthly",
+    "grace_days": 3
+  }
+}
 ```
 
 ## 6. `create-dues-cycle`
@@ -106,12 +194,27 @@ Owner/treasurer defines a recurring dues plan.
 Owner/treasurer opens a billing cycle for a plan.
 
 **Request**
+
 ```json
-{ "clubId": "<uuid>", "duesPlanId": "<uuid>", "cycleLabel": "2026-06", "dueDate": "2026-06-30" }
+{
+  "clubId": "<uuid>",
+  "duesPlanId": "<uuid>",
+  "cycleLabel": "2026-06",
+  "dueDate": "2026-06-30"
+}
 ```
+
 **Response `201`**
+
 ```json
-{ "cycle": { "id": "<uuid>", "cycle_label": "2026-06", "due_date": "2026-06-30", "dues_plan_id": "<uuid>" } }
+{
+  "cycle": {
+    "id": "<uuid>",
+    "cycle_label": "2026-06",
+    "due_date": "2026-06-30",
+    "dues_plan_id": "<uuid>"
+  }
+}
 ```
 
 ## 7. `generate-member-dues`
@@ -120,13 +223,17 @@ Bills every active member for a cycle. Wraps the idempotent
 `generate_dues_for_cycle` RPC (re-running never double-bills).
 
 **Request**
+
 ```json
 { "clubId": "<uuid>", "cycleId": "<uuid>" }
 ```
+
 **Response `201`**
+
 ```json
 { "generated": 6 }
 ```
+
 **Errors:** `403` caller not owner/treasurer (raised by the RPC).
 
 ## 8. `record-transaction`
@@ -134,14 +241,34 @@ Bills every active member for a cycle. Wraps the idempotent
 Owner/treasurer records a manual income/expense ledger entry.
 
 **Request**
+
 ```json
-{ "clubId": "<uuid>", "type": "expense", "amount": 350, "category": "Venue", "paymentMethod": "UPI", "description": "Hall rent", "memberId": null }
+{
+  "clubId": "<uuid>",
+  "type": "expense",
+  "amount": 350,
+  "category": "Venue",
+  "paymentMethod": "UPI",
+  "description": "Hall rent",
+  "memberId": null
+}
 ```
+
 `type` ∈ `income | expense`. `memberId` is optional.
 
 **Response `201`**
+
 ```json
-{ "transaction": { "id": "<uuid>", "type": "expense", "amount": "350.00", "category": "Venue", "payment_method": "UPI", "created_at": "..." } }
+{
+  "transaction": {
+    "id": "<uuid>",
+    "type": "expense",
+    "amount": "350.00",
+    "category": "Venue",
+    "payment_method": "UPI",
+    "created_at": "..."
+  }
+}
 ```
 
 ## 9. `dues-dashboard`
@@ -149,10 +276,13 @@ Owner/treasurer records a manual income/expense ledger entry.
 Read-only aggregated dues + ledger summary. Any active club member may call it.
 
 **Request**
+
 ```json
 { "clubId": "<uuid>" }
 ```
+
 **Response `200`**
+
 ```json
 {
   "dues": {
@@ -187,6 +317,7 @@ user JWT** — it is invoked by the database dispatch trigger
   `DeviceNotRegistered`.
 
 **Request** (mirrors a Supabase DB webhook payload)
+
 ```json
 {
   "record": {
@@ -200,10 +331,13 @@ user JWT** — it is invoked by the database dispatch trigger
   }
 }
 ```
+
 **Response `200`**
+
 ```json
 { "sent": 1, "invalidated": 0 }
 ```
+
 Errors: `401` (bad/missing secret), `422` (missing record), `502` (Expo request
 failed).
 
@@ -211,11 +345,10 @@ failed).
 
 - Function env: `PUSH_WEBHOOK_SECRET`, plus the auto-provided `SUPABASE_URL` and
   `SUPABASE_SERVICE_ROLE_KEY`.
-- Database (once): hosted Supabase denies custom `app.settings.*` GUCs (ERROR
-  42501) for both `alter database` and `alter role`, so store config in
+- Database (once): hosted Supabase denies custom `app.settings.*` GUCs (ERROR 42501) for both `alter database` and `alter role`, so store config in
   **Supabase Vault**: `select vault.create_secret('https://<ref>.supabase.co',
-  'edge_url');` and `select vault.create_secret('<same secret>',
-  'push_webhook_secret');`. The dispatch trigger reads them via
+'edge_url');` and `select vault.create_secret('<same secret>',
+'push_webhook_secret');`. The dispatch trigger reads them via
   `vault.decrypted_secrets`.
 - Mobile credentials: **Android** needs a Firebase `google-services.json`
   uploaded to EAS (referenced by `android.googleServicesFile`); **iOS** needs an
@@ -240,13 +373,17 @@ returns its hosted URL. Called with a **user JWT**.
   the client. Paid/waived/zero-remaining dues are rejected.
 
 **Request**
+
 ```json
 { "dueId": "<uuid>" }
 ```
+
 **Response `200`**
+
 ```json
 { "url": "https://buy.stripe.com/..." }
 ```
+
 Errors: `401` (no JWT), `403` (not owner/manager), `404` (due not found),
 `409` (due already paid/waived or nothing outstanding), `502` (Stripe request
 failed).
@@ -259,7 +396,7 @@ trigger) so members receive the link.
 
 - **Auth (two modes):**
   - **System:** shared secret in `Authorization: Bearer
-    <PAYMENT_WEBHOOK_SECRET>`. The DB trigger `trg_member_due_payable` calls this
+<PAYMENT_WEBHOOK_SECRET>`. The DB trigger `trg_member_due_payable` calls this
     with `{ "dueId": ... }` when a due becomes pending/overdue. Deploy with
     `--no-verify-jwt`.
   - **Manager:** a user JWT belonging to an owner/treasurer of every club the
@@ -267,15 +404,22 @@ trigger) so members receive the link.
 - Reuses or creates each link the same way as `create-due-payment-link`.
 
 **Request** (one of)
+
 ```json
 { "cycleId": "<uuid>" }
 { "dueIds": ["<uuid>", "<uuid>"] }
 { "dueId": "<uuid>" }
 ```
+
 **Response `200`**
+
 ```json
-{ "sent": 3, "links": [ { "dueId": "<uuid>", "url": "https://buy.stripe.com/..." } ] }
+{
+  "sent": 3,
+  "links": [{ "dueId": "<uuid>", "url": "https://buy.stripe.com/..." }]
+}
 ```
+
 Errors: `401` (bad secret / no JWT), `403` (JWT not a manager for a target
 club), `404` (no payable dues matched), `502` (Stripe request failed).
 
@@ -301,9 +445,11 @@ payments. **Not called with a user JWT** — Stripe POSTs directly. Deploy with
 **Request:** raw Stripe event JSON (handled verbatim — do not pre-parse).
 
 **Response `200`**
+
 ```json
 { "received": true }
 ```
+
 Errors: `400` (missing/invalid signature), `500` (reconciliation failed — Stripe
 will retry).
 
@@ -315,14 +461,14 @@ will retry).
     for `checkout.session.completed`.
   - `PAYMENT_WEBHOOK_SECRET` — shared secret guarding `send-due-payment-links`;
     must equal the Vault `payment_webhook_secret` below.
-  - `PAYMENT_SUCCESS_URL` *(optional)* — hosted page Stripe redirects to after
+  - `PAYMENT_SUCCESS_URL` _(optional)_ — hosted page Stripe redirects to after
     payment.
-  - `STRIPE_PAYMENT_METHOD_TYPES` *(optional, CSV)* — overrides the link's
+  - `STRIPE_PAYMENT_METHOD_TYPES` _(optional, CSV)_ — overrides the link's
     payment methods. Omit to use the Stripe account's default payment-method
     configuration (enable **UPI + cards** there).
 - Database (once): add the trigger secret to **Supabase Vault** alongside the
   push ones: `select vault.create_secret('<same value as
-  PAYMENT_WEBHOOK_SECRET>', 'payment_webhook_secret');`. `trg_member_due_payable`
+PAYMENT_WEBHOOK_SECRET>', 'payment_webhook_secret');`. `trg_member_due_payable`
   reads `edge_url` + `payment_webhook_secret` from `vault.decrypted_secrets`; if
   `edge_url` is unset (local/test) it no-ops.
 - Stripe dashboard: enable UPI and card payment methods on the account's default
@@ -331,7 +477,7 @@ will retry).
   `checkout.session.completed`.
 
 > **Payment-method configuration note:** Stripe **Payment Links** use the
-> account's *default* payment-method configuration rather than a per-link
+> account's _default_ payment-method configuration rather than a per-link
 > configuration ID. To target a specific `payment_method_configuration` you would
 > have to switch to Checkout Sessions; the current implementation relies on the
 > account-level UPI + card configuration.
@@ -339,7 +485,6 @@ will retry).
 ---
 
 ## Local development
-
 
 ```bash
 # From repo root — serve all functions (JWT verification disabled for local curl):

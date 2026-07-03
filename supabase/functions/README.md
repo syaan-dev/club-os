@@ -8,6 +8,7 @@ contracts live in [`../../functions/`](../../functions): see
 ```
 _shared/        cors, validation (+ tests), http, members helpers
 create-club/    create a club + bootstrap owner
+club-registration-guidance/ guidance-only legal structure + documents by state
 create-invite/  invite member by phone (owner/treasurer)
 accept-invite/  claim & activate membership (invited user)
 update-member-role/  change a member's role

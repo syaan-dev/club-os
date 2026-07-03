@@ -10,21 +10,22 @@ holds the Node-based tooling wrapper (`package.json`) and the API documentation.
 
 ## Functions
 
-| Function | Auth | Purpose |
-| --- | --- | --- |
-| `create-club` | any user | Create a club + bootstrap the owner |
-| `create-invite` | owner/treasurer | Invite a member by phone |
-| `accept-invite` | invited user | Claim & activate membership |
-| `update-member-role` | owner (for owner role) / owner+treasurer | Change a member's role |
-| `create-dues-plan` | owner/treasurer | Define a dues plan |
-| `create-dues-cycle` | owner/treasurer | Open a billing cycle |
-| `generate-member-dues` | owner/treasurer | Bill all active members (idempotent) |
-| `record-transaction` | owner/treasurer | Manual income/expense ledger entry |
-| `dues-dashboard` | any active member | Aggregated dues + ledger summary |
-| `send-push` | shared secret (system) | Deliver a notification to a recipient's Expo push tokens |
-| `create-due-payment-link` | due owner / owner+treasurer | Create or reuse a Stripe payment link for one due |
-| `send-due-payment-links` | shared secret (system) / owner+treasurer | Ensure links exist and notify members (auto on overdue or treasurer-triggered) |
-| `stripe-webhook` | Stripe signature (system) | Reconcile `checkout.session.completed` → mark due paid + ledger entry |
+| Function                     | Auth                                     | Purpose                                                                        |
+| ---------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------ |
+| `create-club`                | any user                                 | Create a club + bootstrap the owner                                            |
+| `club-registration-guidance` | any authenticated user                   | Guidance-only recommendation + state-wise registration documents               |
+| `create-invite`              | owner/treasurer                          | Invite a member by phone                                                       |
+| `accept-invite`              | invited user                             | Claim & activate membership                                                    |
+| `update-member-role`         | owner (for owner role) / owner+treasurer | Change a member's role                                                         |
+| `create-dues-plan`           | owner/treasurer                          | Define a dues plan                                                             |
+| `create-dues-cycle`          | owner/treasurer                          | Open a billing cycle                                                           |
+| `generate-member-dues`       | owner/treasurer                          | Bill all active members (idempotent)                                           |
+| `record-transaction`         | owner/treasurer                          | Manual income/expense ledger entry                                             |
+| `dues-dashboard`             | any active member                        | Aggregated dues + ledger summary                                               |
+| `send-push`                  | shared secret (system)                   | Deliver a notification to a recipient's Expo push tokens                       |
+| `create-due-payment-link`    | due owner / owner+treasurer              | Create or reuse a Stripe payment link for one due                              |
+| `send-due-payment-links`     | shared secret (system) / owner+treasurer | Ensure links exist and notify members (auto on overdue or treasurer-triggered) |
+| `stripe-webhook`             | Stripe signature (system)                | Reconcile `checkout.session.completed` → mark due paid + ledger entry          |
 
 Push setup (EAS project id, FCM/APNs credentials) and how to trigger a
 notification: [`../supabase/functions/send-push/README.md`](../supabase/functions/send-push/README.md).
