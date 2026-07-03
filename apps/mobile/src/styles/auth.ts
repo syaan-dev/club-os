@@ -119,4 +119,121 @@ export const authStyles = StyleSheet.create({
     color: colors.accent,
     fontWeight: "600",
   },
+  guidanceCard: {
+    marginTop: 6,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    backgroundColor: colors.surfaceAlt,
+    padding: 12,
+    gap: 10,
+  },
+  guidanceHeading: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: colors.textPrimary,
+  },
+  guidanceSubtext: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    lineHeight: 18,
+  },
+  guidanceChipRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  guidanceChip: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 999,
+    backgroundColor: colors.surface,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+  },
+  guidanceChipActive: {
+    borderColor: colors.accent,
+    backgroundColor: colors.accentSoft,
+  },
+  guidanceChipText: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  guidanceChipTextActive: {
+    color: colors.accent,
+  },
+  guidanceStateHint: {
+    fontSize: 12,
+    color: colors.textMuted,
+    marginTop: -2,
+  },
+  guidanceOptionRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  guidanceOption: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+  },
+  guidanceOptionActive: {
+    borderColor: colors.accent,
+    backgroundColor: colors.accentSoft,
+  },
+  guidanceOptionText: {
+    color: colors.textSecondary,
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  guidanceOptionTextActive: {
+    color: colors.accent,
+  },
+  guidanceErrorText: {
+    color: colors.red,
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  guidanceResultCard: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    padding: 10,
+    gap: 10,
+  },
+  guidanceResultTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.textPrimary,
+  },
+  guidanceDepartmentText: {
+    fontSize: 13,
+    color: colors.textPrimary,
+    fontWeight: "600",
+  },
+  guidanceBulletText: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    lineHeight: 18,
+  },
+  guidanceDocumentName: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.textPrimary,
+  },
+  guidanceDocumentMeta: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    lineHeight: 16,
+  },
+  guidanceDisclaimerText: {
+    fontSize: 12,
+    color: colors.textMuted,
+    lineHeight: 16,
+  },
 });
