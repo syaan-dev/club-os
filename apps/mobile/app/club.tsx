@@ -1,49 +1,18 @@
 import { useMemo, useState } from "react";
-import { Image, Pressable, Text, TextInput, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { styles, colors } from "../src/styles";
 import { useClubs, useUi } from "../src/context/domainHooks";
 import { AppButton } from "../src/components/AppButton";
 import { OnboardingShell } from "../src/components/OnboardingShell";
+import { DEFAULT_REGISTRATION_MARKET } from "../src/data/registrationMarkets";
 import { supabase } from "../lib/supabase";
-
-const INDIA_STATE_OPTIONS = [
-  { code: "AN", name: "Andaman and Nicobar Islands" },
-  { code: "AP", name: "Andhra Pradesh" },
-  { code: "AR", name: "Arunachal Pradesh" },
-  { code: "AS", name: "Assam" },
-  { code: "BR", name: "Bihar" },
-  { code: "CH", name: "Chandigarh" },
-  { code: "CG", name: "Chhattisgarh" },
-  { code: "DN", name: "Dadra and Nagar Haveli and Daman and Diu" },
-  { code: "DL", name: "Delhi" },
-  { code: "GA", name: "Goa" },
-  { code: "GJ", name: "Gujarat" },
-  { code: "HR", name: "Haryana" },
-  { code: "HP", name: "Himachal Pradesh" },
-  { code: "JH", name: "Jharkhand" },
-  { code: "JK", name: "Jammu and Kashmir" },
-  { code: "KA", name: "Karnataka" },
-  { code: "KL", name: "Kerala" },
-  { code: "LA", name: "Ladakh" },
-  { code: "LD", name: "Lakshadweep" },
-  { code: "MH", name: "Maharashtra" },
-  { code: "ML", name: "Meghalaya" },
-  { code: "MN", name: "Manipur" },
-  { code: "MP", name: "Madhya Pradesh" },
-  { code: "MZ", name: "Mizoram" },
-  { code: "NL", name: "Nagaland" },
-  { code: "OR", name: "Odisha" },
-  { code: "PB", name: "Punjab" },
-  { code: "PY", name: "Puducherry" },
-  { code: "RJ", name: "Rajasthan" },
-  { code: "SK", name: "Sikkim" },
-  { code: "TN", name: "Tamil Nadu" },
-  { code: "TR", name: "Tripura" },
-  { code: "TS", name: "Telangana" },
-  { code: "UK", name: "Uttarakhand" },
-  { code: "UP", name: "Uttar Pradesh" },
-  { code: "WB", name: "West Bengal" },
-] as const;
 
 const PURPOSE_OPTIONS = [
   { value: "community", label: "Community" },
@@ -79,6 +48,7 @@ type GuidanceResponse = {
 };
 
 export default function ClubScreen() {
+  const registrationMarket = DEFAULT_REGISTRATION_MARKET;
   const {
     clubName,
     setClubName,
@@ -90,18 +60,20 @@ export default function ClubScreen() {
     createClub,
   } = useClubs();
   const { loading } = useUi();
-  const [stateCode, setStateCode] =
-    useState<(typeof INDIA_STATE_OPTIONS)[number]["code"]>("KA");
+  const [stateCode, setStateCode] = useState<string>(
+    registrationMarket.defaultStateCode,
+  );
   const [purpose, setPurpose] = useState<PurposeValue>("community");
   const [operatingModel, setOperatingModel] =
     useState<OperatingModelValue>("nonprofit");
   const [guidanceLoading, setGuidanceLoading] = useState(false);
   const [guidanceError, setGuidanceError] = useState("");
   const [guidance, setGuidance] = useState<GuidanceResponse | null>(null);
+  const [stateDropdownOpen, setStateDropdownOpen] = useState(false);
   const [selectedRecommendationCode, setSelectedRecommendationCode] =
     useState<string>("");
 
-  const selectedState = INDIA_STATE_OPTIONS.find(
+  const selectedState = registrationMarket.states.find(
     (state) => state.code === stateCode,
   );
   const activeRecommendation = useMemo(
@@ -196,38 +168,62 @@ export default function ClubScreen() {
         />
         <View style={styles.guidanceCard}>
           <Text style={styles.guidanceHeading}>
-            Registration guidance (India)
+            {registrationMarket.guidanceTitle} ({registrationMarket.countryName}
+            )
           </Text>
           <Text style={styles.guidanceSubtext}>
             Use this to understand which club structure fits your goal and which
             documents you may need to submit.
           </Text>
-          <Text style={styles.inputLabel}>State / UT</Text>
-          <View style={styles.guidanceChipRow}>
-            {INDIA_STATE_OPTIONS.map((state) => (
-              <Pressable
-                key={state.code}
-                style={[
-                  styles.guidanceChip,
-                  state.code === stateCode && styles.guidanceChipActive,
-                ]}
-                onPress={() => setStateCode(state.code)}
-                accessibilityRole="button"
-              >
-                <Text
-                  style={[
-                    styles.guidanceChipText,
-                    state.code === stateCode && styles.guidanceChipTextActive,
-                  ]}
-                >
-                  {state.code}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-          <Text style={styles.guidanceStateHint}>
-            Selected: {selectedState?.name ?? stateCode}
+          <Text style={styles.inputLabel}>
+            {registrationMarket.regionLabel}
           </Text>
+          <Pressable
+            style={styles.guidanceDropdownTrigger}
+            onPress={() => setStateDropdownOpen((current) => !current)}
+            accessibilityRole="button"
+          >
+            <Text style={styles.guidanceDropdownTriggerText}>
+              {selectedState?.name ?? stateCode}
+            </Text>
+            <Text style={styles.guidanceDropdownChevron}>
+              {stateDropdownOpen ? "▴" : "▾"}
+            </Text>
+          </Pressable>
+          {stateDropdownOpen ? (
+            <View style={styles.guidanceDropdownMenu}>
+              <ScrollView
+                style={styles.guidanceDropdownScroll}
+                nestedScrollEnabled
+              >
+                {registrationMarket.states.map((state) => (
+                  <Pressable
+                    key={state.code}
+                    style={[
+                      styles.guidanceDropdownItem,
+                      state.code === stateCode &&
+                        styles.guidanceDropdownItemActive,
+                    ]}
+                    onPress={() => {
+                      setStateCode(state.code);
+                      setStateDropdownOpen(false);
+                    }}
+                    accessibilityRole="button"
+                  >
+                    <Text
+                      style={[
+                        styles.guidanceDropdownItemText,
+                        state.code === stateCode &&
+                          styles.guidanceDropdownItemTextActive,
+                      ]}
+                    >
+                      {state.name} ({state.code})
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
 
           <Text style={styles.inputLabel}>Club purpose</Text>
           <View style={styles.guidanceOptionRow}>

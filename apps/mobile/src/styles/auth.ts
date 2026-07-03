@@ -168,6 +168,56 @@ export const authStyles = StyleSheet.create({
     color: colors.textMuted,
     marginTop: -2,
   },
+  guidanceDropdownTrigger: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  guidanceDropdownTriggerText: {
+    flex: 1,
+    fontSize: 14,
+    color: colors.textPrimary,
+    fontWeight: "600",
+  },
+  guidanceDropdownChevron: {
+    fontSize: 14,
+    color: colors.textSecondary,
+  },
+  guidanceDropdownMenu: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    maxHeight: 220,
+    overflow: "hidden",
+  },
+  guidanceDropdownScroll: {
+    maxHeight: 220,
+  },
+  guidanceDropdownItem: {
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderSoft,
+  },
+  guidanceDropdownItemActive: {
+    backgroundColor: colors.accentSoft,
+  },
+  guidanceDropdownItemText: {
+    fontSize: 13,
+    color: colors.textPrimary,
+  },
+  guidanceDropdownItemTextActive: {
+    color: colors.accent,
+    fontWeight: "600",
+  },
   guidanceOptionRow: {
     flexDirection: "row",
     flexWrap: "wrap",
