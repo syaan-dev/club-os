@@ -182,6 +182,7 @@ export type ClubOsContextValue = {
   selectContact: (contact: ContactOption) => void;
   requestContactsForInvite: () => Promise<"granted" | "denied">;
   inviteContacts: (contacts: ContactOption[]) => Promise<number>;
+  requestMemberLimitIncrease: () => Promise<void>;
   goHome: () => Promise<void>;
   openClub: (clubId: string, name: string) => Promise<void>;
   switchClub: (clubId: string, name: string) => Promise<void>;
@@ -1387,11 +1388,13 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
     selectContact,
     requestContactsForInvite,
     inviteContacts,
+    requestMemberLimitIncrease,
   } = useMemberActions({
     clubId,
     currentRole,
     currentMemberId,
     activeClubName,
+    members,
     invitePhone,
     inviteName,
     inviteEmail,
@@ -1566,6 +1569,7 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
     selectContact,
     requestContactsForInvite,
     inviteContacts,
+    requestMemberLimitIncrease,
     updateMemberRole,
     leaveClub,
     acceptMembershipRequest,
@@ -1713,6 +1717,7 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
       selectContact: api.selectContact,
       requestContactsForInvite: api.requestContactsForInvite,
       inviteContacts: api.inviteContacts,
+      requestMemberLimitIncrease: api.requestMemberLimitIncrease,
       updateMemberRole: api.updateMemberRole,
       leaveClub: api.leaveClub,
       acceptMembershipRequest: api.acceptMembershipRequest,

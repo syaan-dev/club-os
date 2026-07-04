@@ -10,6 +10,10 @@ import * as Contacts from "expo-contacts";
 
 import { supabase } from "../../lib/supabase";
 import { buildInviteLink, normalizePhone } from "../lib/format";
+import {
+  BASIC_PLAN_MEMBER_LIMIT,
+  countTowardMemberLimit,
+} from "../limits";
 import type { ContactOption, Member } from "../types";
 
 type MemberActionsDeps = {
@@ -17,6 +21,7 @@ type MemberActionsDeps = {
   currentRole: Member["role"] | "";
   currentMemberId: string;
   activeClubName: string;
+  members: Member[];
   invitePhone: string;
   inviteName: string;
   inviteEmail: string;
@@ -40,6 +45,7 @@ export function useMemberActions(deps: MemberActionsDeps) {
     currentRole,
     currentMemberId,
     activeClubName,
+    members,
     invitePhone,
     inviteName,
     inviteEmail,
@@ -117,6 +123,14 @@ export function useMemberActions(deps: MemberActionsDeps) {
 
     if (!currentMemberId) {
       setErrorText("Unable to resolve your membership role. Please re-login.");
+      return;
+    }
+
+    if (countTowardMemberLimit(members) >= BASIC_PLAN_MEMBER_LIMIT) {
+      setErrorText(
+        `Your club has reached the ${BASIC_PLAN_MEMBER_LIMIT}-member limit. ` +
+          "Request a higher limit to add more members.",
+      );
       return;
     }
 
@@ -309,6 +323,16 @@ export function useMemberActions(deps: MemberActionsDeps) {
       return 0;
     }
 
+    const remainingSlots =
+      BASIC_PLAN_MEMBER_LIMIT - countTowardMemberLimit(members);
+    if (remainingSlots <= 0) {
+      setErrorText(
+        `Your club has reached the ${BASIC_PLAN_MEMBER_LIMIT}-member limit. ` +
+          "Request a higher limit to add more members.",
+      );
+      return 0;
+    }
+
     setLoading(true);
 
     const expiresAt = new Date(
@@ -319,6 +343,9 @@ export function useMemberActions(deps: MemberActionsDeps) {
     const seenPhones = new Set<string>();
 
     for (const contact of selectedContacts) {
+      if (invitedCount >= remainingSlots) {
+        break;
+      }
       const normalizedPhone = normalizePhone(contact.phone);
       if (normalizedPhone.length < 10 || seenPhones.has(normalizedPhone)) {
         continue;
@@ -384,10 +411,15 @@ export function useMemberActions(deps: MemberActionsDeps) {
     setLoading(false);
 
     if (invitedCount > 0) {
-      setInfoText(
+      const capped = selectedContacts.length > remainingSlots;
+      const base =
         invitedCount === 1
           ? "Invite sent. They'll appear as invited until they join."
-          : `${invitedCount} invites sent. They'll appear as invited until they join.`,
+          : `${invitedCount} invites sent. They'll appear as invited until they join.`;
+      setInfoText(
+        capped
+          ? `${base} You've now reached the ${BASIC_PLAN_MEMBER_LIMIT}-member limit — request a higher limit to add more.`
+          : base,
       );
     } else {
       setInfoText(
@@ -398,6 +430,56 @@ export function useMemberActions(deps: MemberActionsDeps) {
     return invitedCount;
   };
 
+  // MVP stop-gap: when a club hits the basic-plan member cap, a leader can ask
+  // us to lift it. The request is persisted (member_limit_requests) so we get
+  // notified and can review it; there is no automatic paywall yet.
+  const requestMemberLimitIncrease = async (): Promise<void> => {
+    setErrorText("");
+    setInfoText("");
+
+    if (!clubId || !currentMemberId) {
+      setErrorText("No active club.");
+      return;
+    }
+    if (currentRole === "Member" || currentRole === "") {
+      setErrorText("Only club leaders can request a higher member limit.");
+      return;
+    }
+
+    setLoading(true);
+
+    // Don't stack duplicate pending requests for the same club.
+    const { data: existing } = await supabase
+      .from("member_limit_requests")
+      .select("id")
+      .eq("club_id", clubId)
+      .eq("status", "pending")
+      .limit(1);
+
+    if (existing && existing.length > 0) {
+      setLoading(false);
+      setInfoText(
+        "You've already requested a higher limit. We'll be in touch soon.",
+      );
+      return;
+    }
+
+    const { error } = await supabase.from("member_limit_requests").insert({
+      club_id: clubId,
+      requested_by_member_id: currentMemberId,
+      current_member_count: countTowardMemberLimit(members),
+    });
+
+    setLoading(false);
+    if (error) {
+      setErrorText(error.message);
+      return;
+    }
+    setInfoText(
+      "Request sent. We'll review lifting your club's member limit and get back to you.",
+    );
+  };
+
   return {
     updateMemberRole,
     inviteMember,
@@ -405,5 +487,6 @@ export function useMemberActions(deps: MemberActionsDeps) {
     selectContact,
     requestContactsForInvite,
     inviteContacts,
+    requestMemberLimitIncrease,
   };
 }

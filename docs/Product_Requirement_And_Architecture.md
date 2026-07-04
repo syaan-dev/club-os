@@ -466,7 +466,8 @@ MVP monetization should optimize adoption and trust.
 
 - Free tier: core onboarding, basic ledger, manual dues tracking.
 - Pro tier (club subscription): automated reminders, payment reconciliation dashboard, meeting export bundles.
-- Transaction fee strategy: evaluate after product-market fit; avoid high upfront friction during early rollout.
+- Enterprise tier (club subscription): custom limits, white-label, API, priority SLA.
+- Dues and UPI payments are not monetized: those funds settle directly to the club's own account and Club OS takes no commission or transaction fee. Monetization is solely the per-club Pro/Enterprise subscription.
 
 ## 10. Delivery Plan and Engineering Milestones
 

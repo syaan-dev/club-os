@@ -21,6 +21,7 @@ declare
   plan uuid;
   cycle uuid;
   generated int;
+  notif_count int;
   overdue_count int;
   due_id uuid;
   row_after public.member_dues;
@@ -84,6 +85,13 @@ begin
     raise exception 'ASSERT FAILED: expected 3 dues generated, got %', generated;
   end if;
 
+  select count(*) into notif_count
+  from public.notifications
+  where club_id = club_a and type = 'dues_assigned';
+  if notif_count <> 3 then
+    raise exception 'ASSERT FAILED: expected 3 dues_assigned notifications, got %', notif_count;
+  end if;
+
   -- Idempotent: a second run bills nobody new.
   if public.generate_dues_for_cycle(cycle) <> 0 then
     raise exception 'ASSERT FAILED: dues generation is not idempotent';
@@ -94,12 +102,12 @@ begin
   ----------------------------------------------------------------------------
   select id into due_id from public.member_dues where dues_cycle_id = cycle and member_id = owner_a;
 
-  row_after := public.record_due_payment(due_id, 200);
+  row_after := public.record_due_payment(due_id, 200::numeric, 'UPI'::varchar);
   if row_after.status <> 'pending' or row_after.amount_paid <> 200 then
     raise exception 'ASSERT FAILED: partial payment should stay pending, got % / %', row_after.status, row_after.amount_paid;
   end if;
 
-  row_after := public.record_due_payment(due_id, 500);
+  row_after := public.record_due_payment(due_id, 500::numeric, 'UPI'::varchar);
   if row_after.status <> 'paid' or row_after.amount_paid <> 500 then
     raise exception 'ASSERT FAILED: full payment should be paid and capped at amount_due, got % / %', row_after.status, row_after.amount_paid;
   end if;

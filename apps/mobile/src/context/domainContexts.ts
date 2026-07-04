@@ -102,6 +102,7 @@ export type MembersContextValue = Pick<
   | "selectContact"
   | "requestContactsForInvite"
   | "inviteContacts"
+  | "requestMemberLimitIncrease"
   | "updateMemberRole"
   | "leaveClub"
   | "acceptMembershipRequest"

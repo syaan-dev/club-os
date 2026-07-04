@@ -9,6 +9,11 @@ import {
 } from "react-native";
 import { styles } from "../../src/styles";
 import { useMembers, useUi } from "../../src/context/domainHooks";
+import {
+  BASIC_PLAN_MEMBER_LIMIT,
+  MEMBER_LIMIT_WARNING_THRESHOLD,
+  countTowardMemberLimit,
+} from "../../src/limits";
 import type { Member } from "../../src/types";
 import { AppButton } from "../../src/components/AppButton";
 import { Avatar } from "../../src/components/Avatar";
@@ -27,8 +32,14 @@ const roleChipLabel = (member: Member) =>
   member.status === "invited" ? `${member.role} · pending` : member.role;
 
 export default function MembersScreen() {
-  const { members, invites, currentRole, currentMemberId, updateMemberRole } =
-    useMembers();
+  const {
+    members,
+    invites,
+    currentRole,
+    currentMemberId,
+    updateMemberRole,
+    requestMemberLimitIncrease,
+  } = useMembers();
   const { loading } = useUi();
 
   const canInvite = currentRole === "Owner" || currentRole === "Treasurer";
@@ -39,6 +50,17 @@ export default function MembersScreen() {
     currentRole === "Secretary";
   const [inviteOpen, setInviteOpen] = useState(false);
   const [roleMember, setRoleMember] = useState<Member | null>(null);
+  const [limitRequestSent, setLimitRequestSent] = useState(false);
+
+  const memberCount = countTowardMemberLimit(members);
+  const atMemberLimit = memberCount >= BASIC_PLAN_MEMBER_LIMIT;
+  const nearMemberLimit =
+    memberCount >= BASIC_PLAN_MEMBER_LIMIT - MEMBER_LIMIT_WARNING_THRESHOLD;
+
+  const onRequestHigherLimit = async () => {
+    await requestMemberLimitIncrease();
+    setLimitRequestSent(true);
+  };
 
   // The role sheet only applies to active members (invited members must
   // accept before a role means anything). Tapping your own row is a no-op
@@ -90,6 +112,29 @@ export default function MembersScreen() {
           </Pressable>
         ) : null}
       </View>
+
+      {canInvite && nearMemberLimit ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>
+            {atMemberLimit
+              ? "Member limit reached"
+              : "Approaching member limit"}
+          </Text>
+          <Text style={styles.memberMeta}>
+            {memberCount} / {BASIC_PLAN_MEMBER_LIMIT} members.{" "}
+            {atMemberLimit
+              ? "You can't add more members on the basic plan. Existing members keep full access."
+              : "You're close to the basic plan limit."}
+          </Text>
+          <AppButton
+            label={
+              limitRequestSent ? "Request sent" : "Request higher limit"
+            }
+            onPress={onRequestHigherLimit}
+            disabled={loading || limitRequestSent}
+          />
+        </View>
+      ) : null}
 
       {isEmpty && canInvite ? (
         <View style={styles.inviteSurface}>

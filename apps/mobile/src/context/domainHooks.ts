@@ -135,6 +135,7 @@ export function useMembers() {
     selectContact: c.selectContact,
     requestContactsForInvite: c.requestContactsForInvite,
     inviteContacts: c.inviteContacts,
+    requestMemberLimitIncrease: c.requestMemberLimitIncrease,
     updateMemberRole: c.updateMemberRole,
     leaveClub: c.leaveClub,
     acceptMembershipRequest: c.acceptMembershipRequest,
