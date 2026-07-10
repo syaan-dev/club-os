@@ -106,6 +106,8 @@ export function useClubs() {
     goHome,
     loadClubProfile: c.loadClubProfile,
     updateClubProfile: c.updateClubProfile,
+    clubChargesEnabled: c.clubChargesEnabled,
+    startClubPaymentsOnboarding: c.startClubPaymentsOnboarding,
   };
 }
 

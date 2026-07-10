@@ -89,6 +89,124 @@ export async function createDuePaymentLink(
 }
 
 // ---------------------------------------------------------------------------
+// Stripe Connect: connected accounts + hosted onboarding links.
+// ---------------------------------------------------------------------------
+// A club onboards an Express connected account tied to *its* bank so dues
+// settle to the club, not the platform. These helpers are dependency-free
+// (fetch only) to match the rest of this module.
+
+export type CreateConnectedAccountParams = {
+  secretKey: string;
+  country: string; // ISO 3166-1 alpha-2, e.g. "IN"
+  email?: string;
+  metadata: Record<string, string>;
+};
+
+export async function createConnectedAccount(
+  params: CreateConnectedAccountParams,
+): Promise<{ id: string }> {
+  const form = new URLSearchParams();
+  form.set("type", "express");
+  form.set("country", params.country.toUpperCase());
+  if (params.email) {
+    form.set("email", params.email);
+  }
+  // Request the capabilities needed to accept card/UPI payments and receive
+  // payouts. Stripe activates them once onboarding/KYC is complete.
+  form.set("capabilities[card_payments][requested]", "true");
+  form.set("capabilities[transfers][requested]", "true");
+
+  for (const [key, value] of Object.entries(params.metadata)) {
+    form.set(`metadata[${key}]`, value);
+  }
+
+  const resp = await fetch(`${STRIPE_API_BASE}/accounts`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${params.secretKey}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+      // Dedupe: at most one connected account per club, even on retries.
+      ...(params.metadata.clubId
+        ? { "Idempotency-Key": `connect-acct-${params.metadata.clubId}` }
+        : {}),
+    },
+    body: form.toString(),
+  });
+
+  const json = await resp.json();
+  if (!resp.ok) {
+    throw new Error(
+      json?.error?.message ?? "Failed to create Stripe connected account",
+    );
+  }
+  return { id: json.id as string };
+}
+
+export type CreateAccountLinkParams = {
+  secretKey: string;
+  account: string;
+  refreshUrl: string;
+  returnUrl: string;
+};
+
+export async function createAccountOnboardingLink(
+  params: CreateAccountLinkParams,
+): Promise<{ url: string }> {
+  const form = new URLSearchParams();
+  form.set("account", params.account);
+  form.set("refresh_url", params.refreshUrl);
+  form.set("return_url", params.returnUrl);
+  form.set("type", "account_onboarding");
+
+  const resp = await fetch(`${STRIPE_API_BASE}/account_links`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${params.secretKey}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: form.toString(),
+  });
+
+  const json = await resp.json();
+  if (!resp.ok) {
+    throw new Error(
+      json?.error?.message ?? "Failed to create Stripe account link",
+    );
+  }
+  return { url: json.url as string };
+}
+
+export type ConnectedAccountStatus = {
+  id: string;
+  chargesEnabled: boolean;
+  payoutsEnabled: boolean;
+  detailsSubmitted: boolean;
+};
+
+export async function retrieveConnectedAccount(
+  secretKey: string,
+  account: string,
+): Promise<ConnectedAccountStatus> {
+  const resp = await fetch(`${STRIPE_API_BASE}/accounts/${account}`, {
+    method: "GET",
+    headers: { Authorization: `Bearer ${secretKey}` },
+  });
+
+  const json = await resp.json();
+  if (!resp.ok) {
+    throw new Error(
+      json?.error?.message ?? "Failed to retrieve Stripe connected account",
+    );
+  }
+  return {
+    id: json.id as string,
+    chargesEnabled: Boolean(json.charges_enabled),
+    payoutsEnabled: Boolean(json.payouts_enabled),
+    detailsSubmitted: Boolean(json.details_submitted),
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Webhook signature verification (Stripe scheme v1, HMAC-SHA256).
 // ---------------------------------------------------------------------------
 

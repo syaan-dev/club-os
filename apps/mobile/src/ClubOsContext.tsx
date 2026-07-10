@@ -158,6 +158,8 @@ export type ClubOsContextValue = {
   clubLogoUrl: string;
   uploadingClubLogo: boolean;
   pickAndUploadClubLogo: () => Promise<void>;
+  clubChargesEnabled: boolean;
+  startClubPaymentsOnboarding: () => Promise<void>;
   loading: boolean;
   toast: ToastMessage | null;
   notify: (message: string, kind?: ToastKind) => void;
@@ -353,6 +355,7 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [clubLogoUrl, setClubLogoUrl] = useState("");
   const [uploadingClubLogo, setUploadingClubLogo] = useState(false);
+  const [clubChargesEnabled, setClubChargesEnabled] = useState(false);
   const [postProfileNextScreen, setPostProfileNextScreen] = useState<
     "club" | "members" | "home"
   >("club");
@@ -429,6 +432,7 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
     setClubName("");
     setClubDescription("");
     setClubLogoUrl("");
+    setClubChargesEnabled(false);
     setMembers([]);
     setCurrentRole("");
     setInvites([]);
@@ -1364,7 +1368,7 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
     );
   };
 
-  const { loadClubProfile, pickAndUploadClubLogo, updateClubProfile } =
+  const { loadClubProfile, pickAndUploadClubLogo, updateClubProfile, startClubPaymentsOnboarding } =
     useClubProfileActions({
       clubId,
       currentRole,
@@ -1372,6 +1376,7 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
       setClubName,
       setClubDescription,
       setClubLogoUrl,
+      setClubChargesEnabled,
       setActiveClubName,
       setUploadingClubLogo,
       setErrorText,
@@ -1564,6 +1569,7 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
     switchClub,
     loadClubProfile,
     updateClubProfile,
+    startClubPaymentsOnboarding,
     inviteMember,
     loadContacts,
     selectContact,
@@ -1680,6 +1686,8 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
       switchClub: api.switchClub,
       loadClubProfile: api.loadClubProfile,
       updateClubProfile: api.updateClubProfile,
+      clubChargesEnabled,
+      startClubPaymentsOnboarding: api.startClubPaymentsOnboarding,
     }),
     [
       myClubs,
@@ -1689,6 +1697,7 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
       clubDescription,
       clubLogoUrl,
       uploadingClubLogo,
+      clubChargesEnabled,
       api,
     ],
   );

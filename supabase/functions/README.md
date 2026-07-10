@@ -19,6 +19,7 @@ dues-dashboard/      aggregated dues + ledger summary (read-only)
 send-push/      deliver a notification to Expo push tokens (system-to-system)
 create-due-payment-link/ create/reuse a Stripe payment link for one due
 send-due-payment-links/  ensure links exist + notify members (system or manager)
+create-connect-onboarding-link/ start Stripe Express onboarding for a club (owner)
 stripe-webhook/ reconcile Stripe checkout.session.completed (system, signed)
 ```
 

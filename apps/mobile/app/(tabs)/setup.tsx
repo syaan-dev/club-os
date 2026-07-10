@@ -55,6 +55,8 @@ export default function SetupScreen() {
     pickAndUploadClubLogo,
     loadClubProfile,
     updateClubProfile,
+    clubChargesEnabled,
+    startClubPaymentsOnboarding,
   } = useClubs();
   const { currentRole, leaveClub } = useMembers();
   const {
@@ -149,6 +151,18 @@ export default function SetupScreen() {
           />
         ) : null}
         <SetupRow label="Reminders" meta="Coming soon" />
+        {isOwner ? (
+          <SetupRow
+            label="Payments"
+            meta={
+              clubChargesEnabled
+                ? "Connected — ready to collect dues"
+                : "Set up your club's bank account"
+            }
+            onPress={loading ? undefined : startClubPaymentsOnboarding}
+            disabled={loading}
+          />
+        ) : null}
         {canManageClub ? <SetupRow label="Billing" meta="Coming soon" /> : null}
       </View>
 

@@ -3,8 +3,10 @@
 //
 // On `checkout.session.completed` it marks the linked due paid, writes a
 // gateway ledger transaction and notifies the member — all via the idempotent
-// record_gateway_due_payment RPC. A processed-events table guards against
-// replays; a failed RPC unwinds that guard so Stripe's retry can succeed.
+// record_gateway_due_payment RPC. On `account.updated` it syncs a club's
+// connected-account onboarding/charges status via sync_club_stripe_account. A
+// processed-events table guards against replays; a failed RPC unwinds that
+// guard so Stripe's retry can succeed.
 import { corsHeaders } from "../_shared/cors.ts";
 import { errorResponse, getServiceClient, jsonResponse } from "../_shared/http.ts";
 import { verifyStripeSignature } from "../_shared/stripe.ts";
@@ -80,6 +82,27 @@ Deno.serve(async (req) => {
             _checkout_session: typeof session.id === "string"
               ? session.id
               : null,
+          },
+        );
+
+        if (rpcError) {
+          throw new Error(rpcError.message);
+        }
+      }
+    } else if (event.type === "account.updated") {
+      // A connected account's onboarding/capability status changed. Sync the
+      // club's collection gating so we only bill once charges are enabled.
+      const account = (event.data?.object ?? {}) as Record<string, unknown>;
+      const accountId = typeof account.id === "string" ? account.id : null;
+
+      if (accountId) {
+        const { error: rpcError } = await svc.rpc(
+          "sync_club_stripe_account",
+          {
+            _stripe_account_id: accountId,
+            _charges_enabled: Boolean(account.charges_enabled),
+            _payouts_enabled: Boolean(account.payouts_enabled),
+            _details_submitted: Boolean(account.details_submitted),
           },
         );
 

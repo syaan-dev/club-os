@@ -76,6 +76,8 @@ export type ClubsContextValue = Pick<
   | "switchClub"
   | "loadClubProfile"
   | "updateClubProfile"
+  | "clubChargesEnabled"
+  | "startClubPaymentsOnboarding"
 >;
 
 export type MembersContextValue = Pick<

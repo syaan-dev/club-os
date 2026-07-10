@@ -297,6 +297,10 @@ payments. **Not called with a user JWT** — Stripe POSTs directly. Deploy with
   inserts a `transactions` ledger row (source `gateway`, method `stripe`),
   flips the `due_payment_links` row to `paid`, and notifies the member
   (`dues_paid`). The RPC is itself idempotent on the payment intent.
+- On `account.updated` (Connect) it reads the connected account's `id`,
+  `charges_enabled`, `payouts_enabled`, and `details_submitted`, then calls the
+  `sync_club_stripe_account` RPC (service role) to update the matching club's
+  onboarding/collection status.
 
 **Request:** raw Stripe event JSON (handled verbatim — do not pre-parse).
 
@@ -335,6 +339,49 @@ will retry).
 > configuration ID. To target a specific `payment_method_configuration` you would
 > have to switch to Checkout Sessions; the current implementation relies on the
 > account-level UPI + card configuration.
+
+---
+
+## 14. `create-connect-onboarding-link`
+
+Starts (or resumes) **Stripe Express** onboarding for a club so dues can settle
+into the **club's own** bank account (Stripe Connect). Called with a **user
+JWT**. Step 1 of `docs/member-payments-production-plan.md`.
+
+- **Auth:** the caller must be the club's **owner**. The club is read under the
+  caller's RLS; the owner role is then re-checked in code.
+- **Idempotent account creation:** on the first call a connected account is
+  created (`type=express`, `capabilities: card_payments + transfers`) with an
+  `Idempotency-Key` of `connect-acct-<clubId>`, then linked via the
+  `link_club_stripe_account` RPC (service role) — which appends to the
+  append-only `club_stripe_accounts` history (source of truth, one active row
+  per club) and refreshes the `clubs.stripe_account_id` cache pointer.
+  Subsequent calls reuse the cached account.
+- Returns a short-lived hosted **account link** URL for the app to open. Stripe
+  drives KYC and later emits `account.updated`, which `stripe-webhook`
+  reconciles via `sync_club_stripe_account` into the `club_stripe_accounts` row
+  (charges/payouts/details) and the `clubs.stripe_charges_enabled` cache gate.
+
+**Request**
+```json
+{ "clubId": "<uuid>" }
+```
+**Response `200`**
+```json
+{ "url": "https://connect.stripe.com/setup/e/..." }
+```
+Errors: `401` (no JWT), `403` (not the owner), `404` (club not found),
+`500` (Stripe not configured), `502` (Stripe request failed).
+
+### Additional environment (Connect)
+
+- `STRIPE_CONNECT_COUNTRY` *(optional, default `IN`)* — country of the connected
+  accounts (ISO 3166-1 alpha-2).
+- `CONNECT_ONBOARDING_REFRESH_URL` / `CONNECT_ONBOARDING_RETURN_URL` *(optional)*
+  — where Stripe sends the user when the onboarding link expires vs. completes.
+  Fall back to `PAYMENT_SUCCESS_URL` then a placeholder.
+- Stripe dashboard: enable **Connect** and register the webhook endpoint to also
+  receive **`account.updated`** events (connected-account events).
 
 ---
 

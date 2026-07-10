@@ -5,6 +5,7 @@
 // the toast/loading helpers) as `deps` and returns the action callbacks.
 
 import * as ImagePicker from "expo-image-picker";
+import * as WebBrowser from "expo-web-browser";
 
 import { supabase } from "../../lib/supabase";
 import type { Member } from "../types";
@@ -16,6 +17,7 @@ type ClubProfileActionsDeps = {
   setClubName: (value: string) => void;
   setClubDescription: (value: string) => void;
   setClubLogoUrl: (value: string) => void;
+  setClubChargesEnabled: (value: boolean) => void;
   setActiveClubName: (value: string) => void;
   setUploadingClubLogo: (value: boolean) => void;
   setErrorText: (message: string) => void;
@@ -33,6 +35,7 @@ export function useClubProfileActions(deps: ClubProfileActionsDeps) {
     setClubName,
     setClubDescription,
     setClubLogoUrl,
+    setClubChargesEnabled,
     setActiveClubName,
     setUploadingClubLogo,
     setErrorText,
@@ -48,13 +51,14 @@ export function useClubProfileActions(deps: ClubProfileActionsDeps) {
     }
     const { data } = await supabase
       .from("clubs")
-      .select("name,description,logo_url")
+      .select("name,description,logo_url,stripe_charges_enabled")
       .eq("id", clubId)
       .maybeSingle();
     if (data) {
       setClubName(data.name ?? "");
       setClubDescription(data.description ?? "");
       setClubLogoUrl(data.logo_url ?? "");
+      setClubChargesEnabled(Boolean(data.stripe_charges_enabled));
     }
   };
 
@@ -189,9 +193,44 @@ export function useClubProfileActions(deps: ClubProfileActionsDeps) {
     setInfoText("Club profile updated.");
   };
 
+  // Owner action: start (or resume) Stripe Express onboarding so the club can
+  // receive dues into its own bank account. Opens the hosted onboarding URL in
+  // the in-app browser; Stripe reports completion via the account.updated
+  // webhook, so we just refresh the profile when the browser closes.
+  const startClubPaymentsOnboarding = async () => {
+    setErrorText("");
+    setInfoText("");
+
+    if (!clubId) {
+      setErrorText("Open a club first.");
+      return;
+    }
+    if (currentRole !== "Owner") {
+      setErrorText("Only the club owner can set up payments.");
+      return;
+    }
+
+    setLoading(true);
+    const { data, error } = await supabase.functions.invoke(
+      "create-connect-onboarding-link",
+      { body: { clubId } },
+    );
+    setLoading(false);
+
+    const url = (data as { url?: string } | null)?.url;
+    if (error || !url) {
+      setErrorText(error?.message ?? "Could not start payments setup.");
+      return;
+    }
+
+    await WebBrowser.openBrowserAsync(url);
+    await loadClubProfile();
+  };
+
   return {
     loadClubProfile,
     pickAndUploadClubLogo,
     updateClubProfile,
+    startClubPaymentsOnboarding,
   };
 }
