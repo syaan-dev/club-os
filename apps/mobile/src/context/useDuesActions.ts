@@ -448,10 +448,10 @@ export function useDuesActions(deps: DuesActionsDeps) {
     );
   };
 
-  // Member taps "Pay now": mint (or reuse) a Stripe Payment Link for their due
-  // and open it in the in-app browser. Stripe confirms via webhook, so we just
-  // refresh dues when the browser closes.
-  const startDuePayment = async (due: MemberDue) => {
+  // Member taps "Pay now": create/reuse a provider checkout entry for this due
+  // and open it in the in-app browser. Backend reconciliation finalizes status,
+  // so we refresh dues when the browser closes.
+  const initiateDuePayment = async (due: MemberDue) => {
     setErrorText("");
     setInfoText("");
 
@@ -477,9 +477,9 @@ export function useDuesActions(deps: DuesActionsDeps) {
     await refreshDues();
   };
 
-  // Manager action: ask the backend to create and push payment links for a
+  // Manager action: ask the backend to create and send payment requests for a
   // whole billing cycle or a single due.
-  const sendDuePaymentLinks = async (input: {
+  const sendDuePaymentRequests = async (input: {
     cycleId?: string;
     dueId?: string;
   }) => {
@@ -491,7 +491,7 @@ export function useDuesActions(deps: DuesActionsDeps) {
       return;
     }
     if (!canManageFinances(currentRole)) {
-      setErrorText("Only an owner or treasurer can send payment links.");
+      setErrorText("Only an owner or treasurer can send payment requests.");
       return;
     }
 
@@ -508,7 +508,7 @@ export function useDuesActions(deps: DuesActionsDeps) {
     }
 
     const sent = (data as { sent?: number } | null)?.sent ?? 0;
-    setInfoText(`Sent ${sent} payment link${sent === 1 ? "" : "s"}.`);
+    setInfoText(`Sent ${sent} payment request${sent === 1 ? "" : "s"}.`);
   };
 
   const markDuePaid = async (
@@ -564,8 +564,8 @@ export function useDuesActions(deps: DuesActionsDeps) {
     updateDuesCycle,
     generateDues,
     recordTransaction,
-    startDuePayment,
-    sendDuePaymentLinks,
+    initiateDuePayment,
+    sendDuePaymentRequests,
     markDuePaid,
   };
 }

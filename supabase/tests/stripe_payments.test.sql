@@ -57,9 +57,13 @@ begin
 
   -- Seed a pending payment link so the RPC can reconcile it.
   insert into public.due_payment_links(
-    club_id, member_id, member_due_id, stripe_payment_link_id, url, amount, status
+    club_id, member_id, member_due_id,
+    payment_provider, provider_payment_link_id, stripe_payment_link_id,
+    url, amount, status
   ) values (
-    club_a, owner_a, due_id, 'plink_test_1', 'https://buy.stripe.com/test_1', 500, 'pending'
+    club_a, owner_a, due_id,
+    'stripe', 'plink_test_1', 'plink_test_1',
+    'https://buy.stripe.com/test_1', 500, 'pending'
   );
 
   ----------------------------------------------------------------------------

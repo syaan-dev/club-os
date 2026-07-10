@@ -3,7 +3,7 @@
 //
 // On `checkout.session.completed` it marks the linked due paid, writes a
 // gateway ledger transaction and notifies the member — all via the idempotent
-// record_gateway_due_payment RPC. A processed-events table guards against
+// record_provider_due_payment RPC. A processed-events table guards against
 // replays; a failed RPC unwinds that guard so Stripe's retry can succeed.
 import { corsHeaders } from "../_shared/cors.ts";
 import { errorResponse, getServiceClient, jsonResponse } from "../_shared/http.ts";
@@ -15,7 +15,7 @@ type StripeEvent = {
   data?: { object?: Record<string, unknown> };
 };
 
-Deno.serve(async (req) => {
+Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -47,8 +47,8 @@ Deno.serve(async (req) => {
 
   // Idempotency: claim the event. A unique violation means it's already done.
   const { error: claimError } = await svc
-    .from("processed_stripe_events")
-    .insert({ event_id: event.id, type: event.type });
+    .from("processed_payment_events")
+    .insert({ payment_provider: "stripe", event_id: event.id, type: event.type });
 
   if (claimError) {
     // 23505 = unique_violation -> duplicate delivery, ack without reprocessing.
@@ -72,12 +72,13 @@ Deno.serve(async (req) => {
           : (session.payment_intent as { id?: string } | null)?.id ?? null;
 
         const { error: rpcError } = await svc.rpc(
-          "record_gateway_due_payment",
+          "record_provider_due_payment",
           {
+            _provider: "stripe",
             _due_id: dueId,
             _amount: amount,
-            _payment_intent: paymentIntent,
-            _checkout_session: typeof session.id === "string"
+            _provider_payment_ref: paymentIntent,
+            _provider_checkout_ref: typeof session.id === "string"
               ? session.id
               : null,
           },
@@ -90,7 +91,11 @@ Deno.serve(async (req) => {
     }
   } catch (err) {
     // Unwind the idempotency claim so Stripe's retry can reprocess.
-    await svc.from("processed_stripe_events").delete().eq("event_id", event.id);
+    await svc
+      .from("processed_payment_events")
+      .delete()
+      .eq("payment_provider", "stripe")
+      .eq("event_id", event.id);
     const message = err instanceof Error ? err.message : "Processing failed";
     return errorResponse(message, 500);
   }

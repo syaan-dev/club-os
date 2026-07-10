@@ -229,8 +229,8 @@ export type ClubOsContextValue = {
     paymentMethod: string;
     description: string;
   }) => Promise<void>;
-  startDuePayment: (due: MemberDue) => Promise<void>;
-  sendDuePaymentLinks: (input: {
+  initiateDuePayment: (due: MemberDue) => Promise<void>;
+  sendDuePaymentRequests: (input: {
     cycleId?: string;
     dueId?: string;
   }) => Promise<void>;
@@ -764,8 +764,8 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
     updateDuesCycle,
     generateDues,
     recordTransaction,
-    startDuePayment,
-    sendDuePaymentLinks,
+    initiateDuePayment,
+    sendDuePaymentRequests,
     markDuePaid,
   } = useDuesActions({
     clubId,
@@ -1585,8 +1585,8 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
     generateDues,
     ensureAutoDuesCycles,
     recordTransaction,
-    startDuePayment,
-    sendDuePaymentLinks,
+    initiateDuePayment,
+    sendDuePaymentRequests,
     markDuePaid,
     refreshActivities,
     createMeeting,
@@ -1765,8 +1765,8 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
       generateDues: api.generateDues,
       ensureAutoDuesCycles: api.ensureAutoDuesCycles,
       recordTransaction: api.recordTransaction,
-      startDuePayment: api.startDuePayment,
-      sendDuePaymentLinks: api.sendDuePaymentLinks,
+      initiateDuePayment: api.initiateDuePayment,
+      sendDuePaymentRequests: api.sendDuePaymentRequests,
       markDuePaid: api.markDuePaid,
     }),
     [

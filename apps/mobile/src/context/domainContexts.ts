@@ -133,8 +133,8 @@ export type DuesContextValue = Pick<
   | "generateDues"
   | "ensureAutoDuesCycles"
   | "recordTransaction"
-  | "startDuePayment"
-  | "sendDuePaymentLinks"
+  | "initiateDuePayment"
+  | "sendDuePaymentRequests"
   | "markDuePaid"
 >;
 

@@ -53,15 +53,15 @@ function groupDuesByCycle(dues: MemberDue[]): DueSection[] {
 
 // "Dues" tab: collection metrics plus the per-cycle dues list. Each actionable
 // row exposes a trailing chevron that opens an action sheet (Pay now, Mark
-// paid, Resend link) instead of crowding the row with inline buttons.
+// paid, Resend request) instead of crowding the row with inline buttons.
 export function DuesTab() {
   const {
     memberDues,
     duesSummary,
     duesLoading,
-    startDuePayment,
+    initiateDuePayment,
     markDuePaid,
-    sendDuePaymentLinks,
+    sendDuePaymentRequests,
   } = useDues();
   const { members, currentMemberId, currentRole } = useMembers();
   const { loading } = useUi();
@@ -209,7 +209,7 @@ export function DuesTab() {
                   onPress={() => {
                     const due = actionDue;
                     setActionDueId(null);
-                    void startDuePayment(due);
+                    void initiateDuePayment(due);
                   }}
                   disabled={loading}
                   accessibilityLabel={`Pay dues for ${actionDue.cycleLabel}`}
@@ -230,14 +230,14 @@ export function DuesTab() {
               {dueActions(actionDue).canResend ? (
                 <AppButton
                   variant="secondary"
-                  label="Resend payment link"
+                  label="Resend payment request"
                   onPress={() => {
                     const due = actionDue;
                     setActionDueId(null);
-                    void sendDuePaymentLinks({ dueId: due.id });
+                    void sendDuePaymentRequests({ dueId: due.id });
                   }}
                   disabled={loading}
-                  accessibilityLabel={`Resend payment link to ${actionDue.memberName}`}
+                  accessibilityLabel={`Resend payment request to ${actionDue.memberName}`}
                 />
               ) : null}
             </View>

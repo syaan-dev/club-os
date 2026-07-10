@@ -1,5 +1,5 @@
-// send-due-payment-links: ensures a Stripe Payment Link exists for one or more
-// unpaid member dues and notifies each member (in-app + push) with the link.
+// send-due-payment-links: ensures a payment link exists for one or more unpaid
+// member dues and notifies each member (in-app + push) with the link.
 //
 // Two callers:
 //   - A manager from the app (caller JWT) passing { cycleId } | { dueIds } |
@@ -104,6 +104,8 @@ async function ensureLinkForDue(
       club_id: due.club_id,
       member_id: due.member_id,
       member_due_id: due.id,
+      payment_provider: "stripe",
+      provider_payment_link_id: link.id,
       stripe_payment_link_id: link.id,
       url: link.url,
       amount: remaining,
@@ -125,7 +127,7 @@ Deno.serve(
 
     const secretKey = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
     if (!secretKey) {
-      return errorResponse("Stripe is not configured", 500);
+      return errorResponse("Payment gateway is not configured", 500);
     }
 
     const svc = getServiceClient();
@@ -178,7 +180,7 @@ Deno.serve(
         const actor = await resolveActorMembership(client, clubId, user.id);
         if (!isManager(actor)) {
           return errorResponse(
-            "Only an owner or treasurer can send payment links",
+            "Only an owner or treasurer can send payment requests",
             403,
           );
         }

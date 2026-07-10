@@ -1,7 +1,7 @@
 // create-due-payment-link: a member (paying their own due) or a manager
-// requests a Stripe Payment Link for a single member due. The amount always
-// comes from the database row — never the client — so the price cannot be
-// tampered with. The hosted URL is the only Stripe data returned to the caller.
+// requests a payment link for a single member due. The amount always comes
+// from the database row — never the client — so the price cannot be tampered
+// with. The hosted URL is the only provider data returned to the caller.
 import {
   errorResponse,
   getAuthedUser,
@@ -41,7 +41,7 @@ Deno.serve(
     const isOwnDue = actor?.memberId === due.member_id;
     if (!actor || (!isOwnDue && !isManager(actor))) {
       return errorResponse(
-        "Only the member who owes this due or a manager can create a payment link",
+        "Only the member who owes this due or a manager can create a payment request",
         403,
       );
     }
@@ -70,7 +70,7 @@ Deno.serve(
 
     const secretKey = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
     if (!secretKey) {
-      return errorResponse("Stripe is not configured", 500);
+      return errorResponse("Payment gateway is not configured", 500);
     }
 
     const cycle = Array.isArray(due.dues_cycles)
@@ -84,8 +84,8 @@ Deno.serve(
     const pmTypesEnv = Deno.env.get("STRIPE_PAYMENT_METHOD_TYPES") ?? "";
     const paymentMethodTypes = pmTypesEnv
       .split(",")
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0);
+      .map((s: string) => s.trim())
+      .filter((s: string) => s.length > 0);
 
     const link = await createDuePaymentLink({
       secretKey,
@@ -110,6 +110,8 @@ Deno.serve(
           club_id: due.club_id,
           member_id: due.member_id,
           member_due_id: due.id,
+          payment_provider: "stripe",
+          provider_payment_link_id: link.id,
           stripe_payment_link_id: link.id,
           url: link.url,
           amount: remaining,
