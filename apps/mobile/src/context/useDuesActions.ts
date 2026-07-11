@@ -1,12 +1,10 @@
-// Dues-domain mutations (plans, cycles, generation, transactions, payment
-// links). Extracted from ClubOsContext so the provider stays lean. Each action
+// Dues-domain mutations (plans, cycles, generation, transactions). Extracted
+// from ClubOsContext so the provider stays lean. Each action
 // validates, writes to Supabase, then reloads the affected slice via the
 // provided loaders.
 //
 // State + loaders remain owned by the provider; this hook receives them (plus
 // the toast/loading helpers) as `deps` and returns the action callbacks.
-
-import * as WebBrowser from "expo-web-browser";
 
 import { supabase } from "../../lib/supabase";
 import { canManageFinances } from "../dues";
@@ -448,69 +446,6 @@ export function useDuesActions(deps: DuesActionsDeps) {
     );
   };
 
-  // Member taps "Pay now": mint (or reuse) a Stripe Payment Link for their due
-  // and open it in the in-app browser. Stripe confirms via webhook, so we just
-  // refresh dues when the browser closes.
-  const startDuePayment = async (due: MemberDue) => {
-    setErrorText("");
-    setInfoText("");
-
-    if (!clubId) {
-      setErrorText("Open a club first.");
-      return;
-    }
-
-    setLoading(true);
-    const { data, error } = await supabase.functions.invoke(
-      "create-due-payment-link",
-      { body: { dueId: due.id } },
-    );
-    setLoading(false);
-
-    const url = (data as { url?: string } | null)?.url;
-    if (error || !url) {
-      setErrorText(error?.message ?? "Could not start the payment.");
-      return;
-    }
-
-    await WebBrowser.openBrowserAsync(url);
-    await refreshDues();
-  };
-
-  // Manager action: ask the backend to create and push payment links for a
-  // whole billing cycle or a single due.
-  const sendDuePaymentLinks = async (input: {
-    cycleId?: string;
-    dueId?: string;
-  }) => {
-    setErrorText("");
-    setInfoText("");
-
-    if (!clubId) {
-      setErrorText("Open a club first.");
-      return;
-    }
-    if (!canManageFinances(currentRole)) {
-      setErrorText("Only an owner or treasurer can send payment links.");
-      return;
-    }
-
-    setLoading(true);
-    const { data, error } = await supabase.functions.invoke(
-      "send-due-payment-links",
-      { body: input },
-    );
-    setLoading(false);
-
-    if (error) {
-      setErrorText(error.message);
-      return;
-    }
-
-    const sent = (data as { sent?: number } | null)?.sent ?? 0;
-    setInfoText(`Sent ${sent} payment link${sent === 1 ? "" : "s"}.`);
-  };
-
   const markDuePaid = async (
     due: MemberDue,
     method: "Cash" | "UPI" | "Bank",
@@ -564,8 +499,6 @@ export function useDuesActions(deps: DuesActionsDeps) {
     updateDuesCycle,
     generateDues,
     recordTransaction,
-    startDuePayment,
-    sendDuePaymentLinks,
     markDuePaid,
   };
 }

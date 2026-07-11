@@ -109,7 +109,7 @@ export function PlansTab({
           <View style={{ flex: 1 }}>
             <Text style={styles.cardTitle}>Billing cycles</Text>
             <Text style={styles.memberMeta}>
-              Open a cycle to edit it, generate dues, or resend payment links.
+              Open a cycle to edit it or generate dues.
             </Text>
           </View>
           <Pressable

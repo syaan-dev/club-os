@@ -52,18 +52,11 @@ function groupDuesByCycle(dues: MemberDue[]): DueSection[] {
 }
 
 // "Dues" tab: collection metrics plus the per-cycle dues list. Each actionable
-// row exposes a trailing chevron that opens an action sheet (Pay now, Mark
-// paid, Resend link) instead of crowding the row with inline buttons.
+// row exposes a trailing chevron that opens an action sheet (Mark paid)
+// instead of crowding the row with inline buttons.
 export function DuesTab() {
-  const {
-    memberDues,
-    duesSummary,
-    duesLoading,
-    startDuePayment,
-    markDuePaid,
-    sendDuePaymentLinks,
-  } = useDues();
-  const { members, currentMemberId, currentRole } = useMembers();
+  const { memberDues, duesSummary, duesLoading, markDuePaid } = useDues();
+  const { members, currentRole } = useMembers();
   const { loading } = useUi();
 
   const sections = useMemo(() => groupDuesByCycle(memberDues), [memberDues]);
@@ -88,15 +81,13 @@ export function DuesTab() {
   const dueActions = (due: MemberDue) => {
     const outstanding = due.status === "pending" || due.status === "overdue";
     return {
-      canPay: outstanding && due.memberId === currentMemberId,
       canMark: outstanding && canMarkPaid,
-      canResend: outstanding && canMarkPaid,
     };
   };
 
   const hasActions = (due: MemberDue) => {
     const actions = dueActions(due);
-    return actions.canPay || actions.canMark || actions.canResend;
+    return actions.canMark;
   };
 
   const onPickMethod = async (method: "Cash" | "UPI" | "Bank") => {
@@ -202,19 +193,6 @@ export function DuesTab() {
               )}
             </Text>
             <View style={{ gap: 10 }}>
-              {dueActions(actionDue).canPay ? (
-                <AppButton
-                  variant="secondary"
-                  label="Pay now"
-                  onPress={() => {
-                    const due = actionDue;
-                    setActionDueId(null);
-                    void startDuePayment(due);
-                  }}
-                  disabled={loading}
-                  accessibilityLabel={`Pay dues for ${actionDue.cycleLabel}`}
-                />
-              ) : null}
               {dueActions(actionDue).canMark ? (
                 <AppButton
                   variant="secondary"
@@ -225,19 +203,6 @@ export function DuesTab() {
                   }}
                   disabled={loading}
                   accessibilityLabel={`Mark dues paid for ${actionDue.memberName}`}
-                />
-              ) : null}
-              {dueActions(actionDue).canResend ? (
-                <AppButton
-                  variant="secondary"
-                  label="Resend payment link"
-                  onPress={() => {
-                    const due = actionDue;
-                    setActionDueId(null);
-                    void sendDuePaymentLinks({ dueId: due.id });
-                  }}
-                  disabled={loading}
-                  accessibilityLabel={`Resend payment link to ${actionDue.memberName}`}
                 />
               ) : null}
             </View>

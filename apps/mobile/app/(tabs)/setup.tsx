@@ -148,8 +148,6 @@ export default function SetupScreen() {
             onPress={openClubSheet}
           />
         ) : null}
-        <SetupRow label="Reminders" meta="Coming soon" />
-        {canManageClub ? <SetupRow label="Billing" meta="Coming soon" /> : null}
       </View>
 
       <View style={styles.card}>

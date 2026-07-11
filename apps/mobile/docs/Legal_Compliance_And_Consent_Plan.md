@@ -10,8 +10,8 @@ link to nothing) with:
 
 1. **Real, publicly hosted** Terms of Service and Privacy Policy pages, opened from the app in
    the in-app browser.
-2. An **18+ age gate** merged into the onboarding consent checkbox (the app handles money via
-   Stripe, so we restrict to adults rather than building a parental-consent flow).
+2. An **18+ age gate** merged into the onboarding consent checkbox (the app handles club
+  financial records, so we restrict to adults rather than building a parental-consent flow).
 3. An **auditable, versioned consent record** in the database.
 
 Target jurisdiction: **India — Digital Personal Data Protection Act, 2023 (DPDP Act)**.
@@ -23,7 +23,7 @@ Target jurisdiction: **India — Digital Personal Data Protection Act, 2023 (DPD
   store listing **and** accessible from inside the app. Unlinked "Terms and Privacy Policy"
   text gets builds rejected.
 - **DPDP non-compliance.** We collect personal data (phone, name, email, city, skills, avatar
-  photo, **device contacts**, push tokens, and **payment** records). The DPDP Act requires the
+  photo, **device contacts**, push tokens, and financial records). The DPDP Act requires the
   Data Fiduciary to give the Data Principal an itemized **Notice** and obtain **free, specific,
   informed, unconditional and unambiguous consent** *before* collection, with an easy way to
   withdraw it. Collecting contacts + payment data without this is a clear gap.
@@ -42,14 +42,13 @@ Target jurisdiction: **India — Digital Personal Data Protection Act, 2023 (DPD
 | Avatar photo | `avatars` storage bucket (public), `members.avatar_url` | Profile picture | User |
 | Device contacts (name + phone) | Read on-demand for invites; not stored in bulk | Invite contacts to a club | Device, with permission |
 | Push token + platform | `device_push_tokens` | Send push notifications | Device |
-| Dues, transactions, payment links | `member_dues`, `transactions`, `due_payment_links` | Club finances, payment collection | App + Stripe |
+| Dues, transactions | `member_dues`, `transactions` | Club finances and bookkeeping | App |
 | Audit events | `audit_events` | Security / accountability | App |
 | Consent records | `policy_acceptances` (new) | Prove lawful consent | App |
 
 ### Processors / third parties (for the Notice)
 
 - **Supabase** — database, auth, storage, edge functions (data hosting / processing).
-- **Stripe** — UPI + card payment processing (India/INR).
 - **Expo / EAS push → Apple APNs / Google FCM** — push notification delivery.
 - **Apple / Google** — app distribution and push transport.
 

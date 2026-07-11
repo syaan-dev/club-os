@@ -169,8 +169,6 @@ export function useDues() {
     generateDues: c.generateDues,
     ensureAutoDuesCycles: c.ensureAutoDuesCycles,
     recordTransaction: c.recordTransaction,
-    startDuePayment: c.startDuePayment,
-    sendDuePaymentLinks: c.sendDuePaymentLinks,
     markDuePaid: c.markDuePaid,
   };
 }

@@ -27,7 +27,7 @@ from anyone under 18. If we learn we have, we will delete it.
 | Profile (optional) | City/location, skills/interests, avatar photo | Enrich your club member profile and directory |
 | Device contacts | Selected contacts' name + phone, **only when you choose to invite them** | Send club invitations. Not stored in bulk; used to create the specific invites you select |
 | Device & push | Push token, device platform | Deliver push notifications |
-| Financial | Dues, transactions, payment-link records | Club dues and payment collection (payments processed by Stripe) |
+| Financial | Dues and transactions | Club dues tracking and financial record-keeping |
 | Security | Audit events, consent records | Security, accountability, and proof of lawful consent |
 
 We collect this data **directly from you** (and from your device, with your permission, for
@@ -49,7 +49,6 @@ We share personal data only with service providers ("**Data Processors**") who h
 Service, under appropriate safeguards:
 
 - **Supabase** — database, authentication, file storage, and backend functions.
-- **Stripe** — UPI and card payment processing (India / INR). We do not store full card numbers.
 - **Expo / EAS, Apple (APNs), Google (FCM)** — delivery of push notifications.
 - **Apple / Google** — app distribution.
 

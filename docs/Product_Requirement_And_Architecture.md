@@ -101,24 +101,21 @@ Acceptance criteria:
 - Voting result is visible in real time and persisted per member vote.
 - Quorum status is computed from active membership and attendance.
 
-### Phase 3 (Weeks 9 to 12): Payments and Automation
+### Phase 3 (Weeks 9 to 12): Automation and Governance Enhancements
 
 Features:
 
-- Embedded UPI collection via payment gateway.
-- Payment webhook reconciliation pipeline.
 - Automated reminder scheduler via WhatsApp templates.
-- Failed payment retry and reconciliation dashboard.
+- Financial reconciliation dashboard for dues and ledger consistency.
 
 Deferred to post-MVP validation:
 
-- OCR screenshot parsing for payment proof.
+- OCR screenshot parsing for settlement proof.
 - Annual AGM compliance bundle generator.
 
 Acceptance criteria:
 
-- Member can complete due payment in-app.
-- Webhook events are idempotent and never create duplicate receipts.
+- Treasurer or owner can mark dues settled with a full audit trail.
 - Reminder templates are logged with delivery status.
 
 ## 5. Detailed Functional Requirements
@@ -148,11 +145,10 @@ Permission enforcement:
 - Member dues state machine: pending, paid, overdue, waived.
 - Transaction states: pending, completed, failed, reversed.
 
-### 5.4 Payments
+### 5.4 Dues settlement
 
-- Create payment order from member due.
-- Verify and process gateway webhook.
-- Reconcile order to transaction and member due.
+- Record dues settlement against member dues.
+- Reconcile settlement entries to member dues and ledger balances.
 - Support manual override only by treasurer or owner with audit reason.
 
 ### 5.5 Meetings and Voting
@@ -189,7 +185,6 @@ Permission enforcement:
 ### 6.3 Security and Privacy
 
 - RLS on all club-scoped tables.
-- Webhook signature verification.
 - Encrypted secrets and key rotation policy.
 - PII minimization and role-restricted data exposure.
 
@@ -203,7 +198,7 @@ Permission enforcement:
 
 - Structured logs with request and correlation IDs.
 - Error tracking with alert rules.
-- Dashboard for payment failures and retry status.
+- Dashboard for dues and ledger reconciliation exceptions.
 
 ## 7. Technical Architecture
 
@@ -220,14 +215,12 @@ Managed serverless architecture with Supabase as system of record and Node.js se
 ### 7.3 Data and Control Flow
 
 1. App reads and writes club-scoped data through Supabase with RLS.
-2. Payment gateway calls secure webhook endpoint.
-3. Webhook handler validates signature and enqueues reconciliation task.
-4. Reconciliation updates payment orders, dues, and ledger atomically.
-5. Notification worker sends due reminders and writes delivery logs.
+2. Dues settlement is recorded by authorized leadership actions.
+3. Reconciliation updates member dues and ledger atomically.
+4. Notification worker sends due reminders and writes delivery logs.
 
 ### 7.4 Integration Requirements
 
-- Payment gateway: Razorpay (or equivalent) with idempotency key handling.
 - WhatsApp Cloud API for template-based reminders.
 - Optional OCR service reserved for post-MVP.
 
@@ -312,7 +305,7 @@ CREATE TABLE member_dues (
     UNIQUE (member_id, dues_cycle_id)
 );
 
--- Ledger and payments
+-- Ledger and financial records
 CREATE TABLE transactions (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     club_id UUID NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
@@ -324,35 +317,10 @@ CREATE TABLE transactions (
     payment_method VARCHAR(50) NOT NULL DEFAULT 'UPI',
     status VARCHAR(20) NOT NULL DEFAULT 'completed' CHECK (status IN ('pending','completed','failed','reversed')),
     description TEXT,
-    source VARCHAR(30) NOT NULL DEFAULT 'manual' CHECK (source IN ('manual','gateway','adjustment')),
+    source VARCHAR(30) NOT NULL DEFAULT 'manual' CHECK (source IN ('manual','adjustment')),
     receipt_url TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE payment_orders (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    club_id UUID NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
-    member_due_id UUID NOT NULL REFERENCES member_dues(id) ON DELETE CASCADE,
-    gateway VARCHAR(30) NOT NULL,
-    gateway_order_id VARCHAR(255) NOT NULL UNIQUE,
-    amount NUMERIC(12,2) NOT NULL,
-    currency VARCHAR(10) NOT NULL DEFAULT 'INR',
-    status VARCHAR(20) NOT NULL DEFAULT 'created' CHECK (status IN ('created','authorized','captured','failed','expired')),
-    idempotency_key VARCHAR(255) NOT NULL UNIQUE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE payment_events (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    payment_order_id UUID NOT NULL REFERENCES payment_orders(id) ON DELETE CASCADE,
-    gateway_event_id VARCHAR(255) NOT NULL UNIQUE,
-    event_type VARCHAR(100) NOT NULL,
-    payload JSONB NOT NULL,
-    processed_at TIMESTAMPTZ,
-    processing_status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (processing_status IN ('pending','processed','failed')),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Meetings and governance
@@ -467,7 +435,7 @@ MVP monetization should optimize adoption and trust.
 - Free tier: core onboarding, basic ledger, manual dues tracking.
 - Pro tier (club subscription): automated reminders, payment reconciliation dashboard, meeting export bundles.
 - Enterprise tier (club subscription): custom limits, white-label, API, priority SLA.
-- Dues and UPI payments are not monetized: those funds settle directly to the club's own account and Club OS takes no commission or transaction fee. Monetization is solely the per-club Pro/Enterprise subscription.
+- Dues are managed as club financial records and are not monetized by Club OS. Monetization is solely the per-club Pro/Enterprise subscription.
 
 ## 10. Delivery Plan and Engineering Milestones
 

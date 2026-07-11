@@ -20,7 +20,7 @@ deletes data or removes existing members.
 | Member cap | 50 | 500 | unlimited |
 | Clubs per user | 1 | 5 | unlimited |
 | Automated due reminders | — | ✓ | ✓ |
-| Collect dues via UPI | — | ✓ | ✓ |
+| Advanced dues automations | — | ✓ | ✓ |
 | Exports (PDF/CSV, meeting bundles) | — | ✓ | ✓ |
 | Audit logs, member export | — | ✓ | ✓ |
 | White-label, API, priority SLA | — | — | ✓ |
@@ -30,12 +30,9 @@ trial. Pricing values are assumptions — keep them in one config constant so th
 can change without code edits.
 
 The **only** thing Club OS monetizes is these per-club Pro/Enterprise
-subscriptions. Dues and UPI payments are **not** monetized: those funds settle
-directly to the club's own account and Club OS takes no commission or platform fee
-on them. "Collect dues via UPI" is gated as a Pro *capability*, not a revenue share —
-the money never flows through Club OS.
+subscriptions. Club financial records and dues settlement are **not** monetized.
 
-Feature keys used throughout (stable strings): `reminders`, `upi_payments`,
+Feature keys used throughout (stable strings): `reminders`, `dues_automation`,
 `exports`, `audit_logs`, `white_label`, `api_access`.
 
 ---
@@ -96,10 +93,8 @@ directly, so the meaningful gate lives in the Edge Functions that perform the
 Pro-only side effects:
 
 - `send-reminders` (new) → assert `reminders` feature or return `402 plan_required`.
-- Dues UPI collection (existing `create-due-payment-link` /
-  `send-due-payment-links`) → assert `upi_payments` before issuing links. This is a
-  *capability* gate only: the payment itself still settles directly to the club via
-  the existing Stripe/UPI flow and Club OS takes no cut.
+- Dues automation actions (reminders, follow-ups, and summaries) → assert
+  `dues_automation` before executing Pro-only workflows.
 - `export-ledger`, `export-meeting` (new) → assert `exports`.
 - `create-invite` / `accept-invite` (existing) → assert member count `< members_limit`
   before activating a new membership; return `409 member_limit_reached` otherwise.
@@ -129,10 +124,8 @@ Wire early in **read-only** mode (no paywall enforced) so launch is a flag flip.
    This webhook is the *only* writer of paid status — the app never sets `pro` locally.
 5. Restore purchases entry point in Plans screen (`Purchases.restorePurchases()`).
 
-India/App Store note: iOS requires StoreKit/RevenueCat IAP; the existing Stripe
-integration — which handles **dues collection into the club's own account** — stays
-independent and is not the subscription purchase path. Confirm current Play Store
-billing rules before launch.
+India/App Store note: iOS requires StoreKit/RevenueCat IAP. Confirm current Play
+Store billing rules before launch.
 
 ---
 
@@ -196,7 +189,7 @@ banner. `accept-invite` blocks new members while over limit.
 5. `FeatureGate` component + Economy reminders soft gate + manual fallback.
 6. `billing.tsx` Plans screen + `UpgradeSheet`.
 7. Limit-reached UI in members/invite; paused-state handling.
-8. New Pro-only functions (`send-reminders`, exports, UPI) behind `assertFeature`.
+8. New Pro-only functions (`send-reminders`, exports, dues automation) behind `assertFeature`.
 9. Flip enforcement on; instrument Free→Pro conversion at the first-dues-cycle moment.
 
 ---

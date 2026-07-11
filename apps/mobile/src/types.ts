@@ -109,7 +109,7 @@ export type LedgerEntry = {
   amount: number;
   category: string;
   method: string;
-  source: "manual" | "gateway" | "adjustment";
+  source: "manual" | "adjustment";
   memberName: string | null;
   createdAt: string;
 };

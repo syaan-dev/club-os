@@ -69,9 +69,7 @@ export function LedgerTab({
                     {item.method}
                     {item.memberName
                       ? ` \u00b7 ${item.memberName}`
-                      : item.source === "gateway"
-                        ? " \u00b7 Stripe"
-                        : ""}
+                      : ""}
                   </Text>
                   <Text style={styles.metaText}>
                     {formatDateTime(item.createdAt)}

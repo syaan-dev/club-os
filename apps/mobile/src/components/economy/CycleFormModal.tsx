@@ -26,7 +26,6 @@ export function CycleFormModal({
     createDuesCycle,
     updateDuesCycle,
     generateDues,
-    sendDuePaymentLinks,
   } = useDues();
   const { loading } = useUi();
 
@@ -86,27 +85,6 @@ export function CycleFormModal({
           text: "Generate",
           onPress: () => {
             void generateDues(editingCycle.id);
-            onClose();
-          },
-        },
-      ],
-    );
-  };
-
-  // Resending payment links messages every billed member, so confirm first.
-  const confirmResend = () => {
-    if (!editingCycle) {
-      return;
-    }
-    Alert.alert(
-      "Resend payment links",
-      `Send fresh payment links to members billed in ${editingCycle.planName} \u00b7 ${editingCycle.cycleLabel}?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Send links",
-          onPress: () => {
-            void sendDuePaymentLinks({ cycleId: editingCycle.id });
             onClose();
           },
         },
@@ -175,13 +153,6 @@ export function CycleFormModal({
             onPress={confirmGenerate}
             disabled={loading}
             accessibilityLabel={`Generate dues for ${editingCycle.cycleLabel}`}
-          />
-          <AppButton
-            variant="secondary"
-            label="Resend payment links"
-            onPress={confirmResend}
-            disabled={loading}
-            accessibilityLabel={`Resend payment links for ${editingCycle.cycleLabel}`}
           />
         </>
       ) : null}

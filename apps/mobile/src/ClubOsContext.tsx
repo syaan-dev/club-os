@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Session } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
@@ -228,11 +227,6 @@ export type ClubOsContextValue = {
     category: string;
     paymentMethod: string;
     description: string;
-  }) => Promise<void>;
-  startDuePayment: (due: MemberDue) => Promise<void>;
-  sendDuePaymentLinks: (input: {
-    cycleId?: string;
-    dueId?: string;
   }) => Promise<void>;
   markDuePaid: (due: MemberDue, method: "Cash" | "UPI" | "Bank") => Promise<void>;
   refreshActivities: () => Promise<void>;
@@ -537,17 +531,6 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
           case "dues_paid":
             navigate("economy");
             break;
-          case "dues_payment_link": {
-            const url = (
-              response.notification.request.content.data as { url?: string }
-            )?.url;
-            if (url) {
-              void WebBrowser.openBrowserAsync(url);
-            } else {
-              navigate("economy");
-            }
-            break;
-          }
           default:
             break;
         }
@@ -764,8 +747,6 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
     updateDuesCycle,
     generateDues,
     recordTransaction,
-    startDuePayment,
-    sendDuePaymentLinks,
     markDuePaid,
   } = useDuesActions({
     clubId,
@@ -1585,8 +1566,6 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
     generateDues,
     ensureAutoDuesCycles,
     recordTransaction,
-    startDuePayment,
-    sendDuePaymentLinks,
     markDuePaid,
     refreshActivities,
     createMeeting,
@@ -1765,8 +1744,6 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
       generateDues: api.generateDues,
       ensureAutoDuesCycles: api.ensureAutoDuesCycles,
       recordTransaction: api.recordTransaction,
-      startDuePayment: api.startDuePayment,
-      sendDuePaymentLinks: api.sendDuePaymentLinks,
       markDuePaid: api.markDuePaid,
     }),
     [

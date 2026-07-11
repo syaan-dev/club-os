@@ -17,7 +17,7 @@ By creating an account or using the Service, you agree to these Terms and to our
 
 ## 2. Eligibility (18+)
 
-You must be **at least 18 years old** to use the Service. The Service handles payments and is
+You must be **at least 18 years old** to use the Service. The Service is
 not intended for, and may not be used by, anyone under 18. By using the Service you represent
 and warrant that you are 18 or older. We may suspend or terminate accounts that we believe
 belong to minors.
@@ -46,16 +46,13 @@ If you choose to invite people from your device contacts, you confirm you have a
 their contact details with us for the purpose of sending an invitation. We use those details
 only to facilitate the invite, as described in the Privacy Policy.
 
-## 6. Dues and payments
+## 6. Dues and financial records
 
-- Clubs may bill **dues** to members. Payments are processed by our payment partner **Stripe**.
-  We do not store full card details.
-- Payment amounts are determined by the club and are always calculated server-side from the
-  amount due; you authorise the displayed amount when you choose to pay.
+- Clubs may bill **dues** to members and record settlements in Club OS.
+- Dues amounts and settlement decisions are determined by the club and its leadership.
 - Refunds, disputes and the handling of club funds are the responsibility of the relevant club
-  and its leadership. Club OS provides the tooling but is **not** a party to the financial
-  relationship between a club and its members, and is **not** a payment institution.
-- You agree to the terms of our payment partner where applicable.
+  and its leadership. Club OS provides tooling for records and governance but is **not** a
+  party to the financial relationship between a club and its members.
 
 ## 7. Acceptable use
 

@@ -1,9 +1,8 @@
 -- Ledger refactor: separate transactions (renamed to ledger_entries) from dues.
 -- - Rename transactions → ledger_entries
 -- - Add method, source, member_due_id, external_ref, occurred_at
--- - Create post_dues_ledger_entry() helper (shared by manual + Stripe RPCs)
+-- - Create post_dues_ledger_entry() helper for manual dues RPC
 -- - Update record_due_payment(_due_id, _amount, _method) to post a ledger entry
--- - Update record_gateway_due_payment() to use post_dues_ledger_entry, idempotency via external_ref
 -- - Create club_ledger_summary(_club_id) RPC for treasury balance
 -- - Update indexes + triggers
 
@@ -35,7 +34,7 @@ create index if not exists idx_ledger_entries_member_id on public.ledger_entries
 create index if not exists idx_ledger_entries_type on public.ledger_entries(type);
 create index if not exists idx_ledger_entries_external_ref on public.ledger_entries(external_ref);
 
--- Idempotency: gateway payments keyed by external_ref (Stripe PI)
+-- Optional external reference for integrations/imports.
 create unique index if not exists uq_ledger_entries_external_ref
   on public.ledger_entries(external_ref)
   where external_ref is not null;
@@ -52,11 +51,7 @@ insert into public.ledger_entries (
 select
   t.id, t.club_id, t.member_id, t.recorded_by, t.type, t.amount, t.category,
   t.payment_method, t.status, t.source, null,
-  case
-    when t.source = 'gateway' and t.description like 'stripe_pi:%'
-    then substr(t.description, 11)
-    else null
-  end as external_ref,
+  null as external_ref,
   t.created_at, t.receipt_url, t.created_at, t.updated_at
 from public.transactions t
 on conflict (id) do nothing;
@@ -123,8 +118,7 @@ grant execute on function public.my_member_id(uuid) to authenticated;
 -- ---------------------------------------------------------------------------
 -- Step 4b: Shared helper: post_dues_ledger_entry()
 -- ---------------------------------------------------------------------------
--- Called by both manual (record_due_payment) and Stripe (record_gateway_due_payment)
--- to post a consistent income ledger entry.
+-- Used by manual dues settlement to post a consistent income ledger entry.
 
 create or replace function public.post_dues_ledger_entry(
   _club_id uuid,
@@ -247,111 +241,7 @@ $$;
 grant execute on function public.record_due_payment(uuid, numeric, varchar) to authenticated;
 
 -- ---------------------------------------------------------------------------
--- Step 6: Update record_gateway_due_payment() for new idempotency model
--- ---------------------------------------------------------------------------
-
-create or replace function public.record_gateway_due_payment(
-  _due_id uuid,
-  _amount numeric,
-  _payment_intent text,
-  _checkout_session text
-)
-returns public.member_dues
-language plpgsql
-security definer
-set search_path = public
-as $$
-declare
-  _row public.member_dues;
-  _remaining numeric(12,2);
-  _applied numeric(12,2);
-  _cycle_label text;
-  _entry_id uuid;
-begin
-  select * into _row from public.member_dues where id = _due_id;
-  if _row.id is null then
-    raise exception 'member due % not found', _due_id using errcode = 'no_data_found';
-  end if;
-
-  -- Idempotency: if this payment intent already produced a completed gateway
-  -- ledger entry, do nothing and return the current row.
-  if _payment_intent is not null and exists (
-    select 1 from public.ledger_entries le
-    where le.club_id = _row.club_id
-      and le.source = 'gateway'
-      and le.status = 'completed'
-      and le.external_ref = _payment_intent
-  ) then
-    return _row;
-  end if;
-
-  if _amount is null or _amount <= 0 then
-    raise exception 'payment amount must be positive' using errcode = 'check_violation';
-  end if;
-
-  _remaining := greatest(_row.amount_due - _row.amount_paid, 0);
-  _applied := least(_amount, _remaining);
-
-  if _applied > 0 then
-    update public.member_dues
-    set amount_paid = least(amount_paid + _applied, amount_due),
-        status = case
-          when amount_paid + _applied >= amount_due then 'paid'
-          else status
-        end,
-        paid_at = case
-          when amount_paid + _applied >= amount_due then now()
-          else paid_at
-        end
-    where id = _due_id
-    returning * into _row;
-
-    -- Post the income ledger entry (gateway payment, idempotent on external_ref).
-    _entry_id := public.post_dues_ledger_entry(
-      _row.club_id,
-      _row.member_id,
-      _row.member_id,
-      _applied,
-      'stripe',
-      'gateway',
-      _due_id,
-      _payment_intent
-    );
-  end if;
-
-  -- Reconcile the payment link record.
-  update public.due_payment_links
-  set status = 'paid',
-      stripe_payment_intent_id = _payment_intent,
-      stripe_checkout_session_id = _checkout_session,
-      paid_at = now()
-  where member_due_id = _due_id;
-
-  -- Notify the member their payment landed.
-  select dc.cycle_label into _cycle_label
-  from public.dues_cycles dc where dc.id = _row.dues_cycle_id;
-
-  perform public.notify_member(
-    _row.club_id,
-    _row.member_id,
-    'dues_paid',
-    'Payment received',
-    'We received your dues payment of ' || coalesce(_applied, _amount)::text
-      || coalesce(' for ' || _cycle_label, '') || '.',
-    jsonb_build_object('dueId', _row.id, 'amountPaid', coalesce(_applied, _amount))
-  );
-
-  return _row;
-end;
-$$;
-
-revoke all on function
-  public.record_gateway_due_payment(uuid, numeric, text, text) from public;
-grant execute on function
-  public.record_gateway_due_payment(uuid, numeric, text, text) to service_role;
-
--- ---------------------------------------------------------------------------
--- Step 7: New RPC: club_ledger_summary() for treasury balance
+-- Step 6: New RPC: club_ledger_summary() for treasury balance
 -- ---------------------------------------------------------------------------
 
 create or replace function public.club_ledger_summary(_club_id uuid)
@@ -396,7 +286,7 @@ $$;
 grant execute on function public.club_ledger_summary(uuid) to authenticated;
 
 -- ---------------------------------------------------------------------------
--- Step 8: RLS for ledger_entries
+-- Step 7: RLS for ledger_entries
 -- ---------------------------------------------------------------------------
 
 alter table public.ledger_entries enable row level security;
@@ -415,7 +305,7 @@ using (public.my_member_role(club_id) in ('owner','treasurer'))
 with check (public.my_member_role(club_id) in ('owner','treasurer'));
 
 -- ---------------------------------------------------------------------------
--- Step 9: Drop old transactions table (after verification)
+-- Step 8: Drop old transactions table (after verification)
 -- ---------------------------------------------------------------------------
 -- NOTE: Commented out for now. Uncomment after mobile app deployed + verified.
 -- drop table if exists public.transactions;
