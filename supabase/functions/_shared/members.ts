@@ -1,4 +1,4 @@
-import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { type SupabaseClient } from "@supabase/supabase-js";
 
 export type ActorMembership = {
   memberId: string;
@@ -24,7 +24,10 @@ export async function resolveActorMembership(
   if (error || !data) {
     return null;
   }
-  return { memberId: data.id as string, role: data.role as ActorMembership["role"] };
+  return {
+    memberId: data.id as string,
+    role: data.role as ActorMembership["role"],
+  };
 }
 
 export function isManager(membership: ActorMembership | null): boolean {

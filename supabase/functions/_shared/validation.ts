@@ -27,15 +27,21 @@ export function requireString(
 ): string {
   const value = body[field];
   if (typeof value !== "string") {
-    throw new ValidationError(`Field '${field}' is required and must be a string`);
+    throw new ValidationError(
+      `Field '${field}' is required and must be a string`,
+    );
   }
   const trimmed = value.trim();
   const min = opts.min ?? 1;
   if (trimmed.length < min) {
-    throw new ValidationError(`Field '${field}' must be at least ${min} characters`);
+    throw new ValidationError(
+      `Field '${field}' must be at least ${min} characters`,
+    );
   }
   if (opts.max !== undefined && trimmed.length > opts.max) {
-    throw new ValidationError(`Field '${field}' must be at most ${opts.max} characters`);
+    throw new ValidationError(
+      `Field '${field}' must be at most ${opts.max} characters`,
+    );
   }
   return trimmed;
 }
@@ -54,7 +60,9 @@ export function optionalString(
   }
   const trimmed = value.trim();
   if (opts.max !== undefined && trimmed.length > opts.max) {
-    throw new ValidationError(`Field '${field}' must be at most ${opts.max} characters`);
+    throw new ValidationError(
+      `Field '${field}' must be at most ${opts.max} characters`,
+    );
   }
   return trimmed.length === 0 ? null : trimmed;
 }
@@ -97,7 +105,9 @@ export function requireNonNegativeInteger(
     !Number.isInteger(value) ||
     value < 0
   ) {
-    throw new ValidationError(`Field '${field}' must be a non-negative integer`);
+    throw new ValidationError(
+      `Field '${field}' must be a non-negative integer`,
+    );
   }
   return value;
 }
@@ -122,7 +132,9 @@ export function requireIsoDate(
 ): string {
   const value = requireString(body, field);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) {
-    throw new ValidationError(`Field '${field}' must be an ISO date (YYYY-MM-DD)`);
+    throw new ValidationError(
+      `Field '${field}' must be an ISO date (YYYY-MM-DD)`,
+    );
   }
   return value;
 }

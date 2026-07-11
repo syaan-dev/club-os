@@ -53,10 +53,9 @@ Deno.serve(
         pendingCount: dues.filter((d) => d.status === "pending").length,
         overdueCount: dues.filter((d) => d.status === "overdue").length,
         waivedCount: dues.filter((d) => d.status === "waived").length,
-        collectionPercent:
-          totalBilled === 0
-            ? 0
-            : Math.round((totalCollected / totalBilled) * 100),
+        collectionPercent: totalBilled === 0
+          ? 0
+          : Math.round((totalCollected / totalBilled) * 100),
       },
     });
   }),

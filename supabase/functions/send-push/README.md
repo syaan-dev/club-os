@@ -1,7 +1,7 @@
 # Push Notifications — Setup & Triggering
 
-This service delivers notifications to devices **while the app is backgrounded or
-closed** using **Expo Push** → **FCM (Android)** / **APNs (iOS)**. The flow:
+This service delivers notifications to devices **while the app is backgrounded
+or closed** using **Expo Push** → **FCM (Android)** / **APNs (iOS)**. The flow:
 
 ```
 event (meeting/poll/dues)        notifications row
@@ -14,8 +14,8 @@ event (meeting/poll/dues)        notifications row
                     Expo Push Service  ──►  FCM / APNs  ──►  device
 ```
 
-The `notifications` table is the source of truth (also powers the in-app
-inbox); `device_push_tokens` stores each device's Expo token.
+The `notifications` table is the source of truth (also powers the in-app inbox);
+`device_push_tokens` stores each device's Expo token.
 
 ---
 
@@ -76,16 +76,17 @@ the two platform push gateways. You still need credentials for each platform.
 
 - Google's push gateway for Android. Expo forwards your Android messages to FCM,
   which wakes the app / shows the notification.
-- **Mandatory for Android.** Expo cannot deliver to Android without *your* FCM
+- **Mandatory for Android.** Expo cannot deliver to Android without _your_ FCM
   credentials.
-- **What you need:** a Firebase project, then a service-account key (FCM **v1**).
-  - Firebase console → **Project settings** → **Service accounts** → *Generate
-    new private key* → upload it to EAS:
+- **What you need:** a Firebase project, then a service-account key (FCM
+  **v1**).
+  - Firebase console → **Project settings** → **Service accounts** → _Generate
+    new private key_ → upload it to EAS:
     ```bash
     cd apps/mobile
     eas credentials            # Android → Push Notifications → upload FCM v1 key
     ```
-  - Add the app's `google-services.json` (Firebase console → *Add Android app*,
+  - Add the app's `google-services.json` (Firebase console → _Add Android app_,
     package `com.syaan.clubos`) at `apps/mobile/google-services.json`. It is
     already referenced by `android.googleServicesFile` in `app.json`.
 
@@ -95,7 +96,8 @@ the two platform push gateways. You still need credentials for each platform.
 - **Requires a paid Apple Developer account** ($99/yr). EAS can generate and
   manage the APNs key for you.
 - **What you need:** an **APNs Auth Key** (`.p8`) tied to your Apple Developer
-  account, plus the app's `bundleIdentifier` (already set to `com.syaan.clubos`).
+  account, plus the app's `bundleIdentifier` (already set to
+  `com.syaan.clubos`).
   ```bash
   cd apps/mobile
   eas credentials            # iOS → Push Notifications → let EAS create the key
@@ -103,13 +105,13 @@ the two platform push gateways. You still need credentials for each platform.
 
 ### Key takeaways
 
-| | Android | iOS |
-| --- | --- | --- |
-| Gateway | FCM | APNs |
-| Cost | Free (Firebase) | Paid Apple Developer account |
-| Credential | FCM v1 service-account key + `google-services.json` | APNs `.p8` auth key |
-| Managed by | EAS credentials | EAS credentials |
-| Required for any delivery | Yes | Yes |
+|                           | Android                                             | iOS                          |
+| ------------------------- | --------------------------------------------------- | ---------------------------- |
+| Gateway                   | FCM                                                 | APNs                         |
+| Cost                      | Free (Firebase)                                     | Paid Apple Developer account |
+| Credential                | FCM v1 service-account key + `google-services.json` | APNs `.p8` auth key          |
+| Managed by                | EAS credentials                                     | EAS credentials              |
+| Required for any delivery | Yes                                                 | Yes                          |
 
 > **Remote push requires a real EAS build** (`eas build`) — it does **not** work
 > in Expo Go (Android remote push was removed from Expo Go in SDK 53+).
@@ -127,17 +129,19 @@ the push automatically. Below are the ways to trigger one, simplest first.
 1. A device that registered a token (signed in on a real build → row in
    `device_push_tokens`).
 2. Function env `PUSH_WEBHOOK_SECRET` set, and the database configured. Hosted
-   Supabase denies custom `app.settings.*` GUCs (ERROR 42501) for both `alter
-   database` and `alter role`, so config lives in **Supabase Vault**. Run once
-   in the SQL editor:
+   Supabase denies custom `app.settings.*` GUCs (ERROR 42501) for both
+   `alter
+   database` and `alter role`, so config lives in **Supabase Vault**.
+   Run once in the SQL editor:
    ```sql
    select vault.create_secret('https://<your-ref>.supabase.co', 'edge_url');
    select vault.create_secret('<same-secret-as-PUSH_WEBHOOK_SECRET>', 'push_webhook_secret');
    ```
    The dispatch trigger reads these via `vault.decrypted_secrets`, so no session
-   reconnect is needed. To rotate, `delete from vault.secrets where name = '...'`
-   then recreate. When `edge_url` is absent (local/dev), the in-app notification
-   is still stored but no push is dispatched.
+   reconnect is needed. To rotate,
+   `delete from vault.secrets where name = '...'` then recreate. When `edge_url`
+   is absent (local/dev), the in-app notification is still stored but no push is
+   dispatched.
 
 ### A. The natural path — create an activity (fires triggers)
 
@@ -155,8 +159,8 @@ values ('<club-uuid>', 'Clubhouse closed Friday', 'Maintenance day.', '<creator-
 ```
 
 In the mobile app this happens automatically via the existing context calls —
-e.g. `createMeeting(...)`, `createPoll(...)`, `createAnnouncement(...)` — no push
-code at the call site.
+e.g. `createMeeting(...)`, `createPoll(...)`, `createAnnouncement(...)` — no
+push code at the call site.
 
 ### B. Insert a notification directly (skip the event, still pushes)
 

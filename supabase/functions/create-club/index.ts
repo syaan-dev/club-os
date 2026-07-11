@@ -32,7 +32,8 @@ Deno.serve(
       .insert({
         club_id: club.id,
         user_id: user.id,
-        name: (user.user_metadata?.full_name as string) ?? user.phone ?? "Owner",
+        name: (user.user_metadata?.full_name as string) ?? user.phone ??
+          "Owner",
         email: user.email ?? null,
         phone: user.phone ?? null,
         role: "owner",

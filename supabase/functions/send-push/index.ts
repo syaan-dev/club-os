@@ -8,7 +8,11 @@
 // prune dead ones. Deploy with `--no-verify-jwt` (the shared secret is the
 // gate). Expo relays the message to FCM (Android) / APNs (iOS).
 import { corsHeaders } from "../_shared/cors.ts";
-import { errorResponse, getServiceClient, jsonResponse } from "../_shared/http.ts";
+import {
+  errorResponse,
+  getServiceClient,
+  jsonResponse,
+} from "../_shared/http.ts";
 
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
 
@@ -92,7 +96,9 @@ Deno.serve(async (req) => {
     },
   }));
 
-  let result: { data?: Array<{ status?: string; details?: { error?: string } }> } = {};
+  let result: {
+    data?: Array<{ status?: string; details?: { error?: string } }>;
+  } = {};
   try {
     const resp = await fetch(EXPO_PUSH_URL, {
       method: "POST",
@@ -105,7 +111,9 @@ Deno.serve(async (req) => {
     });
     result = await resp.json();
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Expo push request failed";
+    const message = err instanceof Error
+      ? err.message
+      : "Expo push request failed";
     return errorResponse(message, 502);
   }
 

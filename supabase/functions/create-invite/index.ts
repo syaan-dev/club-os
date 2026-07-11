@@ -27,7 +27,10 @@ Deno.serve(
 
     const actor = await resolveActorMembership(client, clubId, user.id);
     if (!isManager(actor)) {
-      return errorResponse("Only an owner or treasurer can invite members", 403);
+      return errorResponse(
+        "Only an owner or treasurer can invite members",
+        403,
+      );
     }
 
     const { data: existing } = await client
@@ -58,11 +61,15 @@ Deno.serve(
       .single();
 
     if (memberError || !member) {
-      return errorResponse(memberError?.message ?? "Failed to create member", 400);
+      return errorResponse(
+        memberError?.message ?? "Failed to create member",
+        400,
+      );
     }
 
     const token = `invite_${crypto.randomUUID()}`;
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+      .toISOString();
 
     const { data: invite, error: inviteError } = await client
       .from("club_invites")
@@ -80,7 +87,10 @@ Deno.serve(
     if (inviteError || !invite) {
       // Roll back the orphaned member row on failure.
       await client.from("members").delete().eq("id", member.id);
-      return errorResponse(inviteError?.message ?? "Failed to create invite", 400);
+      return errorResponse(
+        inviteError?.message ?? "Failed to create invite",
+        400,
+      );
     }
 
     await writeAudit(client, {

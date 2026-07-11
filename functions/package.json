@@ -6,13 +6,16 @@
   "scripts": {
     "serve": "supabase functions serve --no-verify-jwt",
     "deploy": "supabase functions deploy",
-    "lint": "deno lint ../supabase/functions",
-    "fmt": "deno fmt ../supabase/functions",
-    "fmt:check": "deno fmt --check ../supabase/functions",
-    "test": "deno test --allow-none ../supabase/functions/_shared",
-    "check": "deno check ../supabase/functions/**/index.ts"
+    "lint": "deno lint --config ../supabase/functions/deno.json ../supabase/functions",
+    "fmt": "deno fmt --config ../supabase/functions/deno.json ../supabase/functions",
+    "fmt:check": "deno fmt --check --config ../supabase/functions/deno.json ../supabase/functions",
+    "test": "deno test --config ../supabase/functions/deno.json ../supabase/functions/_shared",
+    "check": "deno check --config ../supabase/functions/deno.json ../supabase/functions/**/index.ts"
   },
   "engines": {
     "node": ">=18"
+  },
+  "dependencies": {
+    "deno": "^2.9.2"
   }
 }

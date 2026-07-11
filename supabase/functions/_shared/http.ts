@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { corsHeaders } from "./cors.ts";
 import { ValidationError } from "./validation.ts";
 

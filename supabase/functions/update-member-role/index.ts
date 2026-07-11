@@ -41,7 +41,10 @@ Deno.serve(
 
     const touchesOwner = role === "owner" || target.role === "owner";
     if (touchesOwner && actor!.role !== "owner") {
-      return errorResponse("Only the owner can assign or remove the owner role", 403);
+      return errorResponse(
+        "Only the owner can assign or remove the owner role",
+        403,
+      );
     }
 
     const { data: updated, error: updateError } = await client
@@ -53,7 +56,10 @@ Deno.serve(
       .single();
 
     if (updateError || !updated) {
-      return errorResponse(updateError?.message ?? "Failed to update role", 400);
+      return errorResponse(
+        updateError?.message ?? "Failed to update role",
+        400,
+      );
     }
 
     await writeAudit(client, {

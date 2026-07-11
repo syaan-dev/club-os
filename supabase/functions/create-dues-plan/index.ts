@@ -31,7 +31,10 @@ Deno.serve(
 
     const actor = await resolveActorMembership(client, clubId, user.id);
     if (!isManager(actor)) {
-      return errorResponse("Only an owner or treasurer can create dues plans", 403);
+      return errorResponse(
+        "Only an owner or treasurer can create dues plans",
+        403,
+      );
     }
 
     const { data: plan, error } = await client

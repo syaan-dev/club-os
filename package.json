@@ -1,5 +1,21 @@
 {
   "devDependencies": {
+    "husky": "^9.1.7",
     "supabase": "^2.105.0"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "test:functions": "npm --prefix functions run test",
+    "test:mobile": "npm --prefix apps/mobile run test",
+    "test": "npm run test:functions && npm run test:mobile",
+    "check:functions": "npm --prefix functions run check",
+    "check:migrations": "npx supabase db lint --workdir ./supabase",
+    "check": "npm run check:functions && npm run check:migrations",
+    "lint:functions": "npm --prefix functions run lint",
+    "lint:migrations": "npx supabase db lint --workdir ./supabase",
+    "lint": "npm run lint:functions && npm run lint:migrations",
+    "fmt:functions": "npm --prefix functions run fmt",
+    "fmt:migrations": "echo 'No formatter configured for supabase/migrations; skipping migration format.'",
+    "fmt": "npm run fmt:functions && npm run fmt:migrations"
   }
 }

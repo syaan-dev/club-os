@@ -1,4 +1,5 @@
 // Lightweight entitlement helpers for Supabase Edge Functions
+import { type SupabaseClient } from "@supabase/supabase-js";
 
 export type EntitlementRow = {
   id: string;
@@ -36,7 +37,10 @@ export function isEntitlementActive(
 }
 
 // DB helpers (expect a Supabase client passed in)
-export async function getEntitlementsForUser(client: any, userId: string) {
+export async function getEntitlementsForUser(
+  client: SupabaseClient,
+  userId: string,
+) {
   const { data, error } = await client
     .from("entitlements")
     .select("*")
@@ -45,7 +49,11 @@ export async function getEntitlementsForUser(client: any, userId: string) {
   return data as EntitlementRow[];
 }
 
-export async function getEntitlement(client: any, userId: string, name: string) {
+export async function getEntitlement(
+  client: SupabaseClient,
+  userId: string,
+  name: string,
+) {
   const { data, error } = await client
     .from("entitlements")
     .select("*")
@@ -57,12 +65,26 @@ export async function getEntitlement(client: any, userId: string, name: string) 
   return data as EntitlementRow | null;
 }
 
-export async function hasEntitlement(client: any, userId: string, name: string, graceDays = 0) {
+export async function hasEntitlement(
+  client: SupabaseClient,
+  userId: string,
+  name: string,
+  graceDays = 0,
+) {
   const ent = await getEntitlement(client, userId, name);
   return isEntitlementActive(ent, new Date(), graceDays);
 }
 
-export async function grantEntitlement(client: any, userId: string, name: string, opts: { expiresAt?: string | null; source?: string | null; metadata?: Record<string, unknown> | null } = {}) {
+export async function grantEntitlement(
+  client: SupabaseClient,
+  userId: string,
+  name: string,
+  opts: {
+    expiresAt?: string | null;
+    source?: string | null;
+    metadata?: Record<string, unknown> | null;
+  } = {},
+) {
   const payload = {
     user_id: userId,
     name,
@@ -71,12 +93,17 @@ export async function grantEntitlement(client: any, userId: string, name: string
     source: opts.source ?? null,
     metadata: opts.metadata ?? {},
   };
-  const { data, error } = await client.from("entitlements").insert(payload).select().limit(1);
+  const { data, error } = await client.from("entitlements").insert(payload)
+    .select().limit(1);
   if (error) throw new Error(error.message || "db error");
   return data?.[0] as EntitlementRow;
 }
 
-export async function revokeEntitlement(client: any, userId: string, name: string) {
+export async function revokeEntitlement(
+  client: SupabaseClient,
+  userId: string,
+  name: string,
+) {
   const { data, error } = await client
     .from("entitlements")
     .update({ active: false })

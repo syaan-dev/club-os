@@ -62,7 +62,10 @@ Deno.serve(
       .single();
 
     if (error || !tx) {
-      return errorResponse(error?.message ?? "Failed to record transaction", 400);
+      return errorResponse(
+        error?.message ?? "Failed to record transaction",
+        400,
+      );
     }
 
     await writeAudit(client, {

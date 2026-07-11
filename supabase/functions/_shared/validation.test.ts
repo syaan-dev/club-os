@@ -1,9 +1,6 @@
 // Unit tests for the pure validation helpers. Run with:
 //   deno test supabase/functions/_shared/validation.test.ts
-import {
-  assertEquals,
-  assertThrows,
-} from "jsr:@std/assert@1";
+import { assertEquals, assertThrows } from "jsr:@std/assert@1";
 import {
   isE164Phone,
   optionalString,
@@ -59,12 +56,21 @@ Deno.test("requirePositiveNumber accepts numeric strings and rejects <= 0", () =
 Deno.test("requireNonNegativeInteger honors fallback and rejects bad values", () => {
   assertEquals(requireNonNegativeInteger({}, "g", 0), 0);
   assertEquals(requireNonNegativeInteger({ g: 5 }, "g"), 5);
-  assertThrows(() => requireNonNegativeInteger({ g: -1 }, "g"), ValidationError);
-  assertThrows(() => requireNonNegativeInteger({ g: 1.5 }, "g"), ValidationError);
+  assertThrows(
+    () => requireNonNegativeInteger({ g: -1 }, "g"),
+    ValidationError,
+  );
+  assertThrows(
+    () => requireNonNegativeInteger({ g: 1.5 }, "g"),
+    ValidationError,
+  );
 });
 
 Deno.test("requireEnum enforces allowed set", () => {
-  assertEquals(requireEnum({ t: "income" }, "t", ["income", "expense"]), "income");
+  assertEquals(
+    requireEnum({ t: "income" }, "t", ["income", "expense"]),
+    "income",
+  );
   assertThrows(
     () => requireEnum({ t: "other" }, "t", ["income", "expense"]),
     ValidationError,
