@@ -75,7 +75,7 @@ export default function SetupScreen() {
     emailVerified,
     emailPending,
   } = useProfile();
-  const { logout } = useAuth();
+  const { logout, requestAccountDeletion } = useAuth();
   const { loading } = useUi();
 
   const isOwner = currentRole === "Owner";
@@ -87,6 +87,7 @@ export default function SetupScreen() {
 
   const [clubSheetOpen, setClubSheetOpen] = useState(false);
   const [profileSheetOpen, setProfileSheetOpen] = useState(false);
+  const [deleteSheetOpen, setDeleteSheetOpen] = useState(false);
 
   const openClubSheet = async () => {
     await loadClubProfile();
@@ -136,6 +137,24 @@ export default function SetupScreen() {
     );
   };
 
+  const confirmDeleteAccount = () => {
+    Alert.alert(
+      "Delete account",
+      "This starts account deletion and signs you out immediately. You can restore by signing in again within the 30-day grace period.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete account",
+          style: "destructive",
+          onPress: () => {
+            setDeleteSheetOpen(false);
+            void requestAccountDeletion(30);
+          },
+        },
+      ],
+    );
+  };
+
   return (
     <TabScreenShell>
       <View style={styles.card}>
@@ -164,6 +183,11 @@ export default function SetupScreen() {
             onPress={confirmLeave}
           />
         ) : null}
+        <SetupRow
+          label="Delete account"
+          meta="How deletion and recovery work"
+          onPress={() => setDeleteSheetOpen(true)}
+        />
         <AppButton
           label={loading ? "Logging out..." : "Log out"}
           onPress={logout}
@@ -290,6 +314,36 @@ export default function SetupScreen() {
           label={loading ? "Saving..." : "Save profile"}
           onPress={onSaveProfile}
           disabled={loading || !onboardName.trim() || !onboardEmail.trim()}
+        />
+      </BottomSheet>
+
+      {/* Delete account sheet */}
+      <BottomSheet
+        visible={deleteSheetOpen}
+        title="Delete account"
+        onClose={() => setDeleteSheetOpen(false)}
+        scroll
+      >
+        <Text style={styles.deletionInfoText}>
+          Deleting your account signs you out immediately and starts a 30-day
+          grace period before anything is permanently removed.
+        </Text>
+        <Text style={styles.deletionInfoHeading}>Recovering your account</Text>
+        <Text style={styles.deletionInfoText}>
+          During the grace period you can restore everything by simply signing
+          in again — your profile, clubs and history are kept intact.
+        </Text>
+        <Text style={styles.deletionInfoHeading}>After the grace period</Text>
+        <Text style={styles.deletionInfoText}>
+          Once the 30 days pass, your account and personal data are permanently
+          deleted and can no longer be recovered.
+        </Text>
+        <AppButton
+          label={loading ? "Submitting..." : "Delete account"}
+          onPress={confirmDeleteAccount}
+          disabled={loading}
+          variant="danger"
+          accessibilityLabel="Delete account"
         />
       </BottomSheet>
     </TabScreenShell>

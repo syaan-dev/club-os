@@ -23,13 +23,18 @@ export default function OtpScreen() {
     otp,
     setOtp,
     otpSent,
+    pendingAccountDeletion,
     loading,
     sendOtp,
     verifyOtpAndContinue,
+    cancelAccountDeletion,
   } = useAuth();
 
   const submitDisabled =
     loading || phone.length < 8 || (otpSent && otp.length < 6);
+  const graceEndsAtText = pendingAccountDeletion
+    ? new Date(pendingAccountDeletion.graceEndsAt).toLocaleDateString()
+    : "";
 
   return (
     <SafeAreaView style={styles.authSafe}>
@@ -47,61 +52,78 @@ export default function OtpScreen() {
           </View>
 
           <View style={styles.authCard}>
-            <Text style={styles.authHeading}>
-              {otpSent ? "Enter code" : "Sign in"}
-            </Text>
-            <Text style={styles.authSubtext}>
-              {otpSent
-                ? `We sent a 6-digit code to ${phone}.`
-                : "Enter your phone number to receive a one-time code."}
-            </Text>
-
-            {!otpSent ? (
+            {pendingAccountDeletion ? (
               <>
-                <FormField
-                  label="Phone number"
-                  value={phone}
-                  onChangeText={setPhone}
-                  placeholder="Phone number"
-                  keyboardType="phone-pad"
-                  autoComplete="tel"
-                  textContentType="telephoneNumber"
-                  returnKeyType="done"
-                  editable={!loading}
+                <Text style={styles.authHeading}>Deletion scheduled</Text>
+                <Text style={styles.authSubtext}>
+                  Your account is scheduled for deletion on {graceEndsAtText}.
+                  Restore now to keep your account and continue using Club OS.
+                </Text>
+                <AppButton
+                  label={loading ? "Restoring..." : "Restore account"}
+                  onPress={cancelAccountDeletion}
+                  disabled={loading}
                 />
               </>
             ) : (
               <>
-                <FormField
-                  label="Verification code"
-                  value={otp}
-                  onChangeText={setOtp}
-                  placeholder="6-digit OTP"
-                  keyboardType="number-pad"
-                  autoComplete="one-time-code"
-                  textContentType="oneTimeCode"
-                  maxLength={6}
-                  autoFocus
-                  editable={!loading}
+                <Text style={styles.authHeading}>
+                  {otpSent ? "Enter code" : "Sign in"}
+                </Text>
+                <Text style={styles.authSubtext}>
+                  {otpSent
+                    ? `We sent a 6-digit code to ${phone}.`
+                    : "Enter your phone number to receive a one-time code."}
+                </Text>
+
+                {!otpSent ? (
+                  <>
+                    <FormField
+                      label="Phone number"
+                      value={phone}
+                      onChangeText={setPhone}
+                      placeholder="Phone number"
+                      keyboardType="phone-pad"
+                      autoComplete="tel"
+                      textContentType="telephoneNumber"
+                      returnKeyType="done"
+                      editable={!loading}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <FormField
+                      label="Verification code"
+                      value={otp}
+                      onChangeText={setOtp}
+                      placeholder="6-digit OTP"
+                      keyboardType="number-pad"
+                      autoComplete="one-time-code"
+                      textContentType="oneTimeCode"
+                      maxLength={6}
+                      autoFocus
+                      editable={!loading}
+                    />
+                  </>
+                )}
+
+                <AppButton
+                  label={otpSent ? "Verify and continue" : "Send OTP"}
+                  onPress={otpSent ? verifyOtpAndContinue : sendOtp}
+                  disabled={submitDisabled}
                 />
+
+                {otpSent ? (
+                  <Pressable
+                    onPress={sendOtp}
+                    disabled={loading}
+                    style={{ alignItems: "center", paddingVertical: 4 }}
+                  >
+                    <Text style={styles.inviteLinkText}>Resend code</Text>
+                  </Pressable>
+                ) : null}
               </>
             )}
-
-            <AppButton
-              label={otpSent ? "Verify and continue" : "Send OTP"}
-              onPress={otpSent ? verifyOtpAndContinue : sendOtp}
-              disabled={submitDisabled}
-            />
-
-            {otpSent ? (
-              <Pressable
-                onPress={sendOtp}
-                disabled={loading}
-                style={{ alignItems: "center", paddingVertical: 4 }}
-              >
-                <Text style={styles.inviteLinkText}>Resend code</Text>
-              </Pressable>
-            ) : null}
 
             {loading ? <ActivityIndicator color={colors.accent} /> : null}
           </View>

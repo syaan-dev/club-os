@@ -187,6 +187,11 @@ const buildFromHandler =
       }
       return { data: club, error: null };
     }
+    // detectPostLoginFlow checks for an active deletion request via
+    // .maybeSingle(); no pending deletion means a single null row.
+    if (table === "account_deletion_requests") {
+      return { data: null, error: null };
+    }
     // dues_plans, dues_cycles, member_dues, ledger_entries, club_invites -> empty.
     return { data: [], error: null };
   };

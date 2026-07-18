@@ -207,6 +207,79 @@ user JWT** — it is invoked by the database dispatch trigger
 Errors: `401` (bad/missing secret), `422` (missing record), `502` (Expo request
 failed).
 
+---
+
+## 11. `request-account-deletion`
+
+Starts Phase A account deletion by creating a pending grace-period request and
+removing push tokens immediately. Idempotent for active requests.
+
+**Request**
+```json
+{ "graceDays": 30 }
+```
+`graceDays` is optional and must be between `1` and `30`.
+
+**Response `200`**
+```json
+{
+  "requestId": "<uuid>",
+  "status": "pending_grace",
+  "requestedAt": "...",
+  "graceEndsAt": "...",
+  "alreadyRequested": false
+}
+```
+
+**Errors:** `401` not authenticated · `422` invalid graceDays · `400` database errors.
+
+## 12. `cancel-account-deletion`
+
+Phase B cancellation during grace. Marks an active user-owned deletion request
+(`requested` or `pending_grace`) as `cancelled_by_user` and restores normal
+login behavior.
+
+**Request**
+```json
+{}
+```
+
+**Response `200`**
+```json
+{
+  "requestId": "<uuid>",
+  "status": "cancelled_by_user",
+  "graceEndsAt": "..."
+}
+```
+
+**Errors:** `401` not authenticated · `409` no cancellable request · `400` database errors.
+
+## 13. `complete-account-deletion` (internal worker)
+
+Phase C irreversible completion worker. Called by scheduler/automation with a
+shared secret, not by end users.
+
+**Auth**
+- `Authorization: Bearer <ACCOUNT_DELETION_WEBHOOK_SECRET>`
+- Deploy with `--no-verify-jwt`.
+
+**Request**
+```json
+{ "requestId": "<uuid>" }
+```
+
+**Response `200`**
+```json
+{ "requestId": "<uuid>", "status": "completed", "report": { "phase": "C" } }
+```
+
+**Other outcomes**
+- `200` with `{ skipped: true }` when already completed/cancelled/blocked.
+- `200` with `status: "blocked_legal_or_owner"` when user is sole active owner.
+
+**Errors:** `401` bad/missing shared secret · `404` request not found · `409` grace not ended · `400` execution failure (request marked `failed`).
+
 ### Required environment / configuration
 
 - Function env: `PUSH_WEBHOOK_SECRET`, plus the auto-provided `SUPABASE_URL` and

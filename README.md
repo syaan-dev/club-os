@@ -36,18 +36,30 @@ Run all commands from the repository root (`club-os`) unless noted.
 5. Re-deploy `send-push` with JWT verification disabled (run from repo root):
 	`npx supabase functions deploy send-push --no-verify-jwt --project-ref <prod-project-ref>`
 
-6. Set required function secret (run from repo root):
-	`npx supabase secrets set PUSH_WEBHOOK_SECRET=<strong-random-secret> --project-ref <prod-project-ref>`
+6. Deploy Phase C completion worker with JWT verification disabled (run from repo root):
+	`npx supabase functions deploy complete-account-deletion --no-verify-jwt --project-ref <prod-project-ref>`
 
-7. Verify migrations and function deployment (run from repo root):
+7. Set required function secrets (run from repo root):
+	`npx supabase secrets set PUSH_WEBHOOK_SECRET=<strong-random-secret> --project-ref <prod-project-ref>`
+	`npx supabase secrets set ACCOUNT_DELETION_WEBHOOK_SECRET=<strong-random-secret> --project-ref <prod-project-ref>`
+
+8. Ensure required Vault secrets exist for DB-triggered dispatchers (run in Supabase SQL editor for production project):
+	`select vault.create_secret('https://<prod-project-ref>.supabase.co', 'edge_url');`
+	`select vault.create_secret('<same-secret-as-ACCOUNT_DELETION_WEBHOOK_SECRET>', 'account_deletion_webhook_secret');`
+
+9. Verify migrations and function deployment (run from repo root):
 	`npx supabase migration list --linked`
 	`npx supabase functions list --project-ref <prod-project-ref>`
+
+10. Verify scheduler is active (run in Supabase SQL editor for production project):
+	`select jobname, schedule, active from cron.job where jobname = 'dispatch-account-deletion-completions';`
 
 ### Notes
 
 - Do not run remote reset commands on production.
 - Keep production secrets separate from local/staging.
-- `send-push` is intentionally deployed with `--no-verify-jwt`; other functions should keep JWT verification enabled.
+- `send-push` and `complete-account-deletion` are intentionally deployed with `--no-verify-jwt`; shared secrets are the auth gate.
+- The scheduler reads `edge_url` and `account_deletion_webhook_secret` from Supabase Vault (`vault.decrypted_secrets`).
 
 ## Phase 1 Coverage
 

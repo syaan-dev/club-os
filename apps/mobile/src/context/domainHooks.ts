@@ -33,10 +33,13 @@ export function useAuth() {
     otp: c.otp,
     setOtp: c.setOtp,
     otpSent: c.otpSent,
+    pendingAccountDeletion: c.pendingAccountDeletion,
     session: c.session,
     loading,
     sendOtp: c.sendOtp,
     verifyOtpAndContinue: c.verifyOtpAndContinue,
+    requestAccountDeletion: c.requestAccountDeletion,
+    cancelAccountDeletion: c.cancelAccountDeletion,
     logout: c.logout,
   };
 }

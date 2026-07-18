@@ -14,6 +14,8 @@
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md}\"",
     "build:android": "npx eas build --platform android --profile production",
     "build:android:apk": "npx eas build --platform android --profile preview",
+    "build:ios": "npx eas build --platform ios --profile production",
+    "build:ios:archive": "npx eas build --platform ios --profile preview",
     "submit:android": "npx eas submit --platform android --profile production"
   },
   "dependencies": {

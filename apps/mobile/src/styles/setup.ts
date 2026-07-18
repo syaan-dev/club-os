@@ -87,4 +87,15 @@ export const setupStyles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "600",
   },
+  deletionInfoText: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.textSecondary,
+  },
+  deletionInfoHeading: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.textPrimary,
+    marginTop: 4,
+  },
 });

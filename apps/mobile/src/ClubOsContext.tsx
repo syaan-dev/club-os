@@ -83,6 +83,12 @@ export type ToastMessage = {
   kind: ToastKind;
 };
 
+export type PendingAccountDeletion = {
+  requestId: string;
+  status: "requested" | "pending_grace";
+  graceEndsAt: string;
+};
+
 const screenToPath: Record<Screen, string> = {
   otp: "/",
   profileSetup: "/profile-setup",
@@ -105,6 +111,7 @@ export type ClubOsContextValue = {
   otp: string;
   setOtp: (value: string) => void;
   otpSent: boolean;
+  pendingAccountDeletion: PendingAccountDeletion | null;
   clubName: string;
   setClubName: (value: string) => void;
   clubDescription: string;
@@ -170,6 +177,8 @@ export type ClubOsContextValue = {
   navigate: (screen: Screen) => void;
   sendOtp: () => Promise<void>;
   verifyOtpAndContinue: () => Promise<void>;
+  requestAccountDeletion: (graceDays?: number) => Promise<void>;
+  cancelAccountDeletion: () => Promise<void>;
   completeBasicProfile: () => Promise<void>;
   completeMemberOnboarding: () => Promise<void>;
   acceptMembershipRequest: (request: MembershipRequest) => Promise<void>;
@@ -307,6 +316,8 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
+  const [pendingAccountDeletion, setPendingAccountDeletion] =
+    useState<PendingAccountDeletion | null>(null);
   const [clubName, setClubName] = useState("");
   const [clubDescription, setClubDescription] = useState("");
   const [members, setMembers] = useState<Member[]>([]);
@@ -420,6 +431,7 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
     setOtpSent(false);
     setOtp("");
     setPhone("");
+    setPendingAccountDeletion(null);
     setClubName("");
     setClubDescription("");
     setClubLogoUrl("");
@@ -468,9 +480,16 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, updatedSession) => {
+    } = supabase.auth.onAuthStateChange((event, updatedSession) => {
       setSession(updatedSession);
-      if (updatedSession) {
+      // Profile updates (auth.updateUser) and routine token refreshes should
+      // not re-run the full post-login navigator flow, otherwise users can be
+      // kicked out of the current tab (e.g. Setup -> Members/Home) mid-edit.
+      if (
+        updatedSession &&
+        event !== "USER_UPDATED" &&
+        event !== "TOKEN_REFRESHED"
+      ) {
         void detectPostLoginFlow();
       }
     });
@@ -774,6 +793,41 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
       navigate("otp");
       return;
     }
+
+    const { data: pendingDeletion } = await supabase
+      .from("account_deletion_requests")
+      .select("id,status,grace_ends_at")
+      .eq("user_id", user.id)
+      .in("status", ["requested", "pending_grace", "running"])
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (pendingDeletion) {
+      if (
+        pendingDeletion.status === "requested" ||
+        pendingDeletion.status === "pending_grace"
+      ) {
+        setPendingAccountDeletion({
+          requestId: pendingDeletion.id,
+          status: pendingDeletion.status,
+          graceEndsAt: pendingDeletion.grace_ends_at,
+        });
+        navigate("otp");
+        return;
+      }
+
+      await supabase.auth.signOut();
+      setSession(null);
+      resetOnboardingState();
+      void clearPersistedActiveClub();
+      setErrorText(
+        "Your account deletion request is being finalized. Contact support if this is unexpected.",
+      );
+      return;
+    }
+
+    setPendingAccountDeletion(null);
 
     const metadataName =
       typeof user.user_metadata?.full_name === "string"
@@ -1476,6 +1530,49 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
     setInfoText("Logged out successfully.");
   };
 
+  const requestAccountDeletion = async (graceDays = 30) => {
+    setErrorText("");
+    setInfoText("");
+    setLoading(true);
+
+    const { error } = await supabase.functions.invoke(
+      "request-account-deletion",
+      {
+        body: { graceDays },
+      },
+    );
+
+    if (error) {
+      setLoading(false);
+      setErrorText(error.message);
+      return;
+    }
+
+    await logout();
+    setInfoText(
+      `Account deletion requested. You can restore your account by signing in again within ${graceDays} days.`,
+    );
+  };
+
+  const cancelAccountDeletion = async () => {
+    setErrorText("");
+    setInfoText("");
+    setLoading(true);
+
+    const { error } = await supabase.functions.invoke("cancel-account-deletion");
+
+    if (error) {
+      setLoading(false);
+      setErrorText(error.message);
+      return;
+    }
+
+    setPendingAccountDeletion(null);
+    setInfoText("Account deletion cancelled. Restoring access.");
+    await detectPostLoginFlow();
+    setLoading(false);
+  };
+
   const duesSummary = useMemo<DuesSummary>(
     () => deriveDuesSummary(memberDues),
     [memberDues],
@@ -1531,6 +1628,8 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
     goHome,
     sendOtp,
     verifyOtpAndContinue,
+    requestAccountDeletion,
+    cancelAccountDeletion,
     logout,
     pickAndUploadAvatar,
     resendEmailVerification,
@@ -1599,12 +1698,15 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
       otp,
       setOtp,
       otpSent,
+      pendingAccountDeletion,
       session,
       sendOtp: api.sendOtp,
       verifyOtpAndContinue: api.verifyOtpAndContinue,
+      requestAccountDeletion: api.requestAccountDeletion,
+      cancelAccountDeletion: api.cancelAccountDeletion,
       logout: api.logout,
     }),
-    [phone, otp, otpSent, session, api],
+    [phone, otp, otpSent, pendingAccountDeletion, session, api],
   );
 
   const profileValue = useMemo<ProfileContextValue>(

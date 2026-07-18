@@ -30,9 +30,12 @@ export type AuthContextValue = Pick<
   | "otp"
   | "setOtp"
   | "otpSent"
+  | "pendingAccountDeletion"
   | "session"
   | "sendOtp"
   | "verifyOtpAndContinue"
+  | "requestAccountDeletion"
+  | "cancelAccountDeletion"
   | "logout"
 >;
 

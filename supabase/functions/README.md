@@ -17,6 +17,9 @@ generate-member-dues/ bill active members via RPC (idempotent)
 record-transaction/  manual income/expense ledger entry
 dues-dashboard/      aggregated dues + ledger summary (read-only)
 send-push/      deliver a notification to Expo push tokens (system-to-system)
+request-account-deletion/ start deletion request (Phase A), remove push tokens
+cancel-account-deletion/ cancel deletion during grace period (Phase B)
+complete-account-deletion/ finalize irreversible deletion workflow (Phase C)
 ```
 
 Push notifications (Expo + FCM/APNs) setup, EAS project id, and how to trigger a

@@ -22,6 +22,9 @@ holds the Node-based tooling wrapper (`package.json`) and the API documentation.
 | `record-transaction` | owner/treasurer | Manual income/expense ledger entry |
 | `dues-dashboard` | any active member | Aggregated dues + ledger summary |
 | `send-push` | shared secret (system) | Deliver a notification to a recipient's Expo push tokens |
+| `request-account-deletion` | authenticated user | Start account deletion (Phase A) |
+| `cancel-account-deletion` | authenticated user | Cancel deletion during grace (Phase B) |
+| `complete-account-deletion` | shared secret (system) | Irreversible completion worker (Phase C) |
 
 Push setup (EAS project id, FCM/APNs credentials) and how to trigger a
 notification: [`../supabase/functions/send-push/README.md`](../supabase/functions/send-push/README.md).

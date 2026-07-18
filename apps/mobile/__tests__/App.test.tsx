@@ -1,3 +1,5 @@
+/// <reference types="jest" />
+
 import { fireEvent, waitFor } from "@testing-library/react-native";
 import { renderRouter, screen } from "expo-router/testing-library";
 import { supabase } from "../lib/supabase";
@@ -31,6 +33,9 @@ jest.mock("../lib/supabase", () => ({
       verifyOtp: jest.fn(),
       updateUser: jest.fn(),
       signOut: jest.fn(),
+    },
+    functions: {
+      invoke: jest.fn(),
     },
     from: jest.fn(),
   },
@@ -148,9 +153,18 @@ describe("App onboarding flows", () => {
       error: null,
     });
     (supabase.auth.updateUser as jest.Mock).mockResolvedValue({ error: null });
+    (supabase.functions.invoke as jest.Mock).mockResolvedValue({
+      data: {},
+      error: null,
+    });
 
     (supabase.from as jest.Mock).mockImplementation((table: string) =>
-      createBuilder(table, () => ({ data: [], error: null })),
+      createBuilder(table, () => {
+        if (table === "account_deletion_requests") {
+          return { data: null, error: null };
+        }
+        return { data: [], error: null };
+      }),
     );
   });
 
@@ -225,6 +239,9 @@ describe("App onboarding flows", () => {
             error: null,
           };
         }
+        if (table === "account_deletion_requests" && query.mode === "select") {
+          return { data: null, error: null };
+        }
         return { data: [], error: null };
       }),
     );
@@ -286,6 +303,9 @@ describe("App onboarding flows", () => {
             error: null,
           };
         }
+        if (table === "account_deletion_requests" && query.mode === "select") {
+          return { data: null, error: null };
+        }
         return { data: [], error: null };
       }),
     );
@@ -296,5 +316,189 @@ describe("App onboarding flows", () => {
     fireEvent.press(screen.getByText("Accept invitation"));
 
     expect(await screen.findByText("Join the club")).toBeTruthy();
+  });
+
+  it("restores account access when pending_grace deletion is cancelled from auth screen", async () => {
+    let deletionPending = true;
+
+    (supabase.functions.invoke as jest.Mock).mockImplementation(
+      async (name: string) => {
+        if (name === "cancel-account-deletion") {
+          deletionPending = false;
+          return { data: { status: "cancelled_by_user" }, error: null };
+        }
+        return { data: {}, error: null };
+      },
+    );
+
+    (supabase.from as jest.Mock).mockImplementation((table: string) =>
+      createBuilder(table, (query) => {
+        if (table === "account_deletion_requests" && query.mode === "select") {
+          if (deletionPending) {
+            return {
+              data: {
+                id: "del-1",
+                status: "pending_grace",
+                grace_ends_at: "2026-08-12T00:00:00.000Z",
+              },
+              error: null,
+            };
+          }
+          return { data: null, error: null };
+        }
+
+        if (
+          table === "members" &&
+          query.mode === "select" &&
+          query.filters["eq:user_id"]
+        ) {
+          return { data: [], error: null };
+        }
+
+        if (table === "club_invites" && query.mode === "select") {
+          return { data: [], error: null };
+        }
+
+        return { data: [], error: null };
+      }),
+    );
+
+    renderRouter(APP_DIR, { initialUrl: "/" });
+
+    fireEvent.changeText(
+      await screen.findByPlaceholderText("Phone number"),
+      "9876543210",
+    );
+    fireEvent.press(screen.getByText("Send OTP"));
+
+    fireEvent.changeText(await screen.findByPlaceholderText("6-digit OTP"), "123456");
+    fireEvent.press(screen.getByText("Verify and continue"));
+
+    expect(await screen.findByText("Deletion scheduled")).toBeTruthy();
+    fireEvent.press(screen.getByText("Restore account"));
+
+    await waitFor(() => {
+      expect(supabase.functions.invoke).toHaveBeenCalledWith(
+        "cancel-account-deletion",
+      );
+    });
+
+    expect(await screen.findByText("Complete your profile")).toBeTruthy();
+  });
+
+  it("blocks access when deletion is already running", async () => {
+    (supabase.auth.signOut as jest.Mock).mockResolvedValue({ error: null });
+
+    (supabase.from as jest.Mock).mockImplementation((table: string) =>
+      createBuilder(table, (query) => {
+        if (table === "account_deletion_requests" && query.mode === "select") {
+          return {
+            data: {
+              id: "del-running",
+              status: "running",
+              grace_ends_at: "2026-07-01T00:00:00.000Z",
+            },
+            error: null,
+          };
+        }
+
+        return { data: [], error: null };
+      }),
+    );
+
+    renderRouter(APP_DIR, { initialUrl: "/" });
+
+    fireEvent.changeText(
+      await screen.findByPlaceholderText("Phone number"),
+      "9876543210",
+    );
+    fireEvent.press(screen.getByText("Send OTP"));
+
+    fireEvent.changeText(await screen.findByPlaceholderText("6-digit OTP"), "123456");
+    fireEvent.press(screen.getByText("Verify and continue"));
+
+    await waitFor(() => {
+      expect(screen.queryByText("Deletion scheduled")).toBeNull();
+    });
+
+    expect(supabase.auth.signOut).toHaveBeenCalled();
+    expect(await screen.findByText("Sign in")).toBeTruthy();
+  });
+
+  it("keeps pending deletion UI when restore call fails", async () => {
+    let deletionPending = true;
+
+    (supabase.functions.invoke as jest.Mock).mockImplementation(
+      async (name: string) => {
+        if (name === "cancel-account-deletion") {
+          return {
+            data: null,
+            error: { message: "restore failed" },
+          };
+        }
+        return { data: {}, error: null };
+      },
+    );
+
+    (supabase.from as jest.Mock).mockImplementation((table: string) =>
+      createBuilder(table, (query) => {
+        if (table === "account_deletion_requests" && query.mode === "select") {
+          if (deletionPending) {
+            return {
+              data: {
+                id: "del-2",
+                status: "pending_grace",
+                grace_ends_at: "2026-08-12T00:00:00.000Z",
+              },
+              error: null,
+            };
+          }
+          return { data: null, error: null };
+        }
+
+        if (
+          table === "members" &&
+          query.mode === "select" &&
+          query.filters["eq:user_id"]
+        ) {
+          return { data: [], error: null };
+        }
+
+        if (table === "club_invites" && query.mode === "select") {
+          return { data: [], error: null };
+        }
+
+        return { data: [], error: null };
+      }),
+    );
+
+    renderRouter(APP_DIR, { initialUrl: "/" });
+
+    fireEvent.changeText(
+      await screen.findByPlaceholderText("Phone number"),
+      "9876543210",
+    );
+    fireEvent.press(screen.getByText("Send OTP"));
+
+    fireEvent.changeText(await screen.findByPlaceholderText("6-digit OTP"), "123456");
+    fireEvent.press(screen.getByText("Verify and continue"));
+
+    expect(await screen.findByText("Deletion scheduled")).toBeTruthy();
+    fireEvent.press(screen.getByText("Restore account"));
+
+    await waitFor(() => {
+      expect(supabase.functions.invoke).toHaveBeenCalledWith(
+        "cancel-account-deletion",
+      );
+    });
+
+    // Cancellation failed, so the pending-grace restore screen remains visible.
+    expect(await screen.findByText("Deletion scheduled")).toBeTruthy();
+    expect(await screen.findByText("restore failed")).toBeTruthy();
+
+    // We should not continue into onboarding while restore fails.
+    expect(screen.queryByText("Complete your profile")).toBeNull();
+
+    deletionPending = false;
   });
 });

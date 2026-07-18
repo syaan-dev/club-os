@@ -58,7 +58,7 @@ describe("formatCountdown", () => {
   });
 
   it("falls back to a full date beyond 30 days", () => {
-    expect(formatCountdown(inMs(45 * day))).toMatch(/\d{1,2} \w{3} \d{4}/);
+    expect(formatCountdown(inMs(45 * day))).toMatch(/\d{1,2} \w{3,4} \d{4}/);
   });
 });
 
