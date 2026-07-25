@@ -27,6 +27,7 @@ module.exports = () => {
       android: {
         package: "com.syaan.clubos",
         versionCode: 1,
+        softwareKeyboardLayoutMode: "resize",
         adaptiveIcon: {
           foregroundImage: "./assets/adaptive-icon.png",
           backgroundColor: "#ffffff",
