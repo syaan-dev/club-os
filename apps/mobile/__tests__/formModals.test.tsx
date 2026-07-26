@@ -1,8 +1,26 @@
+import type { ReactNode } from "react";
 import { act, render } from "@testing-library/react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ClubOsProvider } from "../src/ClubOsContext";
 import { PlanFormModal } from "../src/components/economy/PlanFormModal";
 import { MeetingFormModal } from "../src/components/activity/MeetingFormModal";
 import type { ClubMeeting, DuesPlan } from "../src/types";
+
+// BottomSheet (used by these modals) calls useSafeAreaInsets(), which needs a
+// SafeAreaProvider ancestor. initialMetrics makes the insets resolve
+// synchronously so the modals render without a native safe-area measurement.
+const safeAreaMetrics = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 47, left: 0, right: 0, bottom: 34 },
+};
+
+function Providers({ children }: { children: ReactNode }) {
+  return (
+    <SafeAreaProvider initialMetrics={safeAreaMetrics}>
+      <ClubOsProvider>{children}</ClubOsProvider>
+    </SafeAreaProvider>
+  );
+}
 
 jest.mock("expo-router", () => ({
   useRouter: () => ({ replace: jest.fn(), push: jest.fn(), back: jest.fn() }),
@@ -56,9 +74,9 @@ const meeting: ClubMeeting = {
 describe("PlanFormModal re-seeding", () => {
   it("seeds the form fields from the plan being edited when opened", async () => {
     const view = render(
-      <ClubOsProvider>
+      <Providers>
         <PlanFormModal visible editingPlan={plan} onClose={() => {}} />
-      </ClubOsProvider>,
+      </Providers>,
     );
     await flush();
 
@@ -74,18 +92,18 @@ describe("PlanFormModal re-seeding", () => {
 
   it("clears the form when switched from edit to create mode", async () => {
     const view = render(
-      <ClubOsProvider>
+      <Providers>
         <PlanFormModal visible editingPlan={plan} onClose={() => {}} />
-      </ClubOsProvider>,
+      </Providers>,
     );
     await flush();
     expect(view.getByLabelText("Plan name").props.value).toBe("Gold Membership");
 
     // Reopen for a brand-new plan (editingPlan becomes null while visible).
     view.rerender(
-      <ClubOsProvider>
+      <Providers>
         <PlanFormModal visible editingPlan={null} onClose={() => {}} />
-      </ClubOsProvider>,
+      </Providers>,
     );
     await flush();
 
@@ -99,9 +117,9 @@ describe("PlanFormModal re-seeding", () => {
 describe("MeetingFormModal re-seeding", () => {
   it("seeds title, date, location and agenda from the meeting being edited", async () => {
     const view = render(
-      <ClubOsProvider>
+      <Providers>
         <MeetingFormModal visible editingMeeting={meeting} onClose={() => {}} />
-      </ClubOsProvider>,
+      </Providers>,
     );
     await flush();
 
@@ -122,9 +140,9 @@ describe("MeetingFormModal re-seeding", () => {
 
   it("clears the form when switched from edit to create mode", async () => {
     const view = render(
-      <ClubOsProvider>
+      <Providers>
         <MeetingFormModal visible editingMeeting={meeting} onClose={() => {}} />
-      </ClubOsProvider>,
+      </Providers>,
     );
     await flush();
     expect(view.getByLabelText("Meeting title").props.value).toBe(
@@ -132,9 +150,9 @@ describe("MeetingFormModal re-seeding", () => {
     );
 
     view.rerender(
-      <ClubOsProvider>
+      <Providers>
         <MeetingFormModal visible editingMeeting={null} onClose={() => {}} />
-      </ClubOsProvider>,
+      </Providers>,
     );
     await flush();
 
