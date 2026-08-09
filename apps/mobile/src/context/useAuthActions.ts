@@ -9,12 +9,16 @@
 import type { Session } from "@supabase/supabase-js";
 
 import { isSupabaseConfigured, supabase } from "../../lib/supabase";
-import { isValidPhone, normalizePhone } from "../lib/format";
+import type { AuthMethod } from "../ClubOsContext";
+import { isValidEmail, isValidPhone, normalizePhone } from "../lib/format";
 
 type AuthActionsDeps = {
   phone: string;
+  email: string;
+  authMethod: AuthMethod;
   otp: string;
   setPhone: (value: string) => void;
+  setEmail: (value: string) => void;
   setOtpSent: (value: boolean) => void;
   setSession: (value: Session | null) => void;
   setErrorText: (message: string) => void;
@@ -26,8 +30,11 @@ type AuthActionsDeps = {
 export function useAuthActions(deps: AuthActionsDeps) {
   const {
     phone,
+    email,
+    authMethod,
     otp,
     setPhone,
+    setEmail,
     setOtpSent,
     setSession,
     setErrorText,
@@ -44,6 +51,30 @@ export function useAuthActions(deps: AuthActionsDeps) {
       setErrorText(
         "Supabase env vars are missing. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.",
       );
+      return;
+    }
+
+    if (authMethod === "email") {
+      const normalizedEmail = email.trim().toLowerCase();
+      if (!isValidEmail(normalizedEmail)) {
+        setErrorText("Enter a valid email address.");
+        return;
+      }
+
+      setLoading(true);
+      const { error } = await supabase.auth.signInWithOtp({
+        email: normalizedEmail,
+      });
+      setLoading(false);
+
+      if (error) {
+        setErrorText(error.message);
+        return;
+      }
+
+      setEmail(normalizedEmail);
+      setOtpSent(true);
+      setInfoText("OTP sent. Enter the 6-digit code to continue.");
       return;
     }
 
@@ -86,7 +117,6 @@ export function useAuthActions(deps: AuthActionsDeps) {
       return;
     }
 
-    const normalizedPhone = normalizePhone(phone);
     if (otp.trim().length < 6) {
       setErrorText("Enter the 6-digit OTP.");
       return;
@@ -96,11 +126,18 @@ export function useAuthActions(deps: AuthActionsDeps) {
     const {
       data: { session: verifiedSession },
       error,
-    } = await supabase.auth.verifyOtp({
-      phone: normalizedPhone,
-      token: otp.trim(),
-      type: "sms",
-    });
+    } =
+      authMethod === "email"
+        ? await supabase.auth.verifyOtp({
+            email: email.trim().toLowerCase(),
+            token: otp.trim(),
+            type: "email",
+          })
+        : await supabase.auth.verifyOtp({
+            phone: normalizePhone(phone),
+            token: otp.trim(),
+            type: "sms",
+          });
     setLoading(false);
 
     if (error) {
@@ -110,7 +147,11 @@ export function useAuthActions(deps: AuthActionsDeps) {
 
     setSession(verifiedSession);
     await detectPostLoginFlow();
-    setInfoText("Phone verified successfully.");
+    setInfoText(
+      authMethod === "email"
+        ? "Email verified successfully."
+        : "Phone verified successfully.",
+    );
   };
 
   return {

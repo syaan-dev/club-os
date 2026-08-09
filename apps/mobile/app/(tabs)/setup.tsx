@@ -74,6 +74,14 @@ export default function SetupScreen() {
     resendEmailVerification,
     emailVerified,
     emailPending,
+    profilePhone,
+    setProfilePhone,
+    phoneOtp,
+    setPhoneOtp,
+    phoneOtpSent,
+    phoneVerified,
+    startPhoneVerification,
+    confirmPhoneVerification,
   } = useProfile();
   const { logout, requestAccountDeletion } = useAuth();
   const { loading } = useUi();
@@ -298,6 +306,66 @@ export default function SetupScreen() {
             </View>
           )
         ) : null}
+        <FormField
+          label="Phone number"
+          value={profilePhone}
+          onChangeText={setProfilePhone}
+          placeholder="+15551234567"
+          keyboardType="phone-pad"
+          autoComplete="tel"
+          textContentType="telephoneNumber"
+          editable={!phoneOtpSent && !loading}
+        />
+        {phoneVerified ? (
+          <View style={styles.emailStatusRow}>
+            <Text style={styles.emailStatusVerified}>✓ Phone verified</Text>
+          </View>
+        ) : phoneOtpSent ? (
+          <>
+            <FormField
+              label="Verification code"
+              value={phoneOtp}
+              onChangeText={setPhoneOtp}
+              placeholder="6-digit code"
+              keyboardType="number-pad"
+              autoComplete="one-time-code"
+              textContentType="oneTimeCode"
+              maxLength={6}
+              editable={!loading}
+            />
+            <View style={styles.emailStatusRow}>
+              <Text style={styles.emailStatusPending}>
+                Enter the code we sent by SMS.
+              </Text>
+              <Pressable
+                onPress={confirmPhoneVerification}
+                disabled={loading}
+                accessibilityRole="button"
+                accessibilityLabel="Verify phone number"
+              >
+                <Text style={styles.emailStatusAction}>Verify</Text>
+              </Pressable>
+            </View>
+          </>
+        ) : (
+          <View style={styles.emailStatusRow}>
+            <Text style={styles.emailStatusPending}>
+              {profilePhone.trim().length > 0
+                ? "Phone not verified yet."
+                : "Add a phone to enable SMS login."}
+            </Text>
+            <Pressable
+              onPress={startPhoneVerification}
+              disabled={loading || profilePhone.trim().length < 8}
+              accessibilityRole="button"
+              accessibilityLabel="Send phone verification code"
+            >
+              <Text style={styles.emailStatusAction}>
+                {profilePhone.trim().length > 0 ? "Send code" : "Add phone"}
+              </Text>
+            </Pressable>
+          </View>
+        )}
         <FormField
           label="Location (optional)"
           value={onboardLocation}

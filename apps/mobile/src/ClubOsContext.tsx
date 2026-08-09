@@ -27,7 +27,13 @@ import type {
   TransactionType,
 } from "./types";
 import { canManageFinances, deriveDuesSummary } from "./dues";
-import { buildInviteLink, isLeadership, isValidEmail, mapRole, normalizePhone } from "./lib/format";
+import {
+  buildInviteLink,
+  isLeadership,
+  isValidEmail,
+  mapRole,
+  normalizePhone,
+} from "./lib/format";
 import { fetchMembershipRequests, fetchMyClubs } from "./data/clubs";
 import { fetchMembers } from "./data/members";
 import { recordPolicyConsent } from "./data/policies";
@@ -92,6 +98,7 @@ export type PendingAccountDeletion = {
 const screenToPath: Record<Screen, string> = {
   otp: "/",
   profileSetup: "/profile-setup",
+  phoneVerify: "/phone-verify",
   memberRequests: "/member-requests",
   home: "/home",
   club: "/club",
@@ -105,9 +112,15 @@ const screenToPath: Record<Screen, string> = {
 // Roles permitted to manage club activities (meetings, polls, announcements).
 // See `isLeadership` in ./lib/format.
 
+export type AuthMethod = "phone" | "email";
+
 export type ClubOsContextValue = {
   phone: string;
   setPhone: (value: string) => void;
+  email: string;
+  setEmail: (value: string) => void;
+  authMethod: AuthMethod;
+  setAuthMethod: (value: AuthMethod) => void;
   otp: string;
   setOtp: (value: string) => void;
   otpSent: boolean;
@@ -161,6 +174,16 @@ export type ClubOsContextValue = {
   emailVerified: boolean;
   emailPending: boolean;
   resendEmailVerification: () => Promise<void>;
+  profilePhone: string;
+  setProfilePhone: (value: string) => void;
+  phoneOtp: string;
+  setPhoneOtp: (value: string) => void;
+  phoneOtpSent: boolean;
+  phoneVerified: boolean;
+  startPhoneVerification: () => Promise<void>;
+  confirmPhoneVerification: () => Promise<boolean>;
+  submitPhoneVerification: () => Promise<void>;
+  skipPhoneVerification: () => Promise<void>;
   clubLogoUrl: string;
   uploadingClubLogo: boolean;
   pickAndUploadClubLogo: () => Promise<void>;
@@ -237,7 +260,10 @@ export type ClubOsContextValue = {
     paymentMethod: string;
     description: string;
   }) => Promise<void>;
-  markDuePaid: (due: MemberDue, method: "Cash" | "UPI" | "Bank") => Promise<void>;
+  markDuePaid: (
+    due: MemberDue,
+    method: "Cash" | "UPI" | "Bank",
+  ) => Promise<void>;
   refreshActivities: () => Promise<void>;
   createMeeting: (input: {
     title: string;
@@ -314,6 +340,8 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
 
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [authMethod, setAuthMethod] = useState<AuthMethod>("phone");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [pendingAccountDeletion, setPendingAccountDeletion] =
@@ -331,7 +359,9 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
   const [duesPlans, setDuesPlans] = useState<DuesPlan[]>([]);
   const [duesCycles, setDuesCycles] = useState<DuesCycle[]>([]);
   const [ledgerEntries, setLedgerEntries] = useState<LedgerEntry[]>([]);
-  const [ledgerSummary, setLedgerSummary] = useState<LedgerSummary | null>(null);
+  const [ledgerSummary, setLedgerSummary] = useState<LedgerSummary | null>(
+    null,
+  );
   const [meetings, setMeetings] = useState<ClubMeeting[]>([]);
   const [polls, setPolls] = useState<Poll[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
@@ -356,6 +386,9 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
   const [onboardSkills, setOnboardSkills] = useState("");
   const [onboardAvatarUrl, setOnboardAvatarUrl] = useState("");
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [profilePhone, setProfilePhone] = useState("");
+  const [phoneOtp, setPhoneOtp] = useState("");
+  const [phoneOtpSent, setPhoneOtpSent] = useState(false);
   const [clubLogoUrl, setClubLogoUrl] = useState("");
   const [uploadingClubLogo, setUploadingClubLogo] = useState(false);
   const [postProfileNextScreen, setPostProfileNextScreen] = useState<
@@ -431,6 +464,8 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
     setOtpSent(false);
     setOtp("");
     setPhone("");
+    setEmail("");
+    setAuthMethod("phone");
     setPendingAccountDeletion(null);
     setClubName("");
     setClubDescription("");
@@ -459,6 +494,9 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
     setOnboardLocation("");
     setOnboardSkills("");
     setOnboardAvatarUrl("");
+    setProfilePhone("");
+    setPhoneOtp("");
+    setPhoneOtpSent(false);
     setPostProfileNextScreen("club");
     setClubId("");
     setActiveClubName("");
@@ -906,7 +944,10 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
 
     const normalizedPhone = normalizePhone(user.phone ?? "");
     if (!normalizedPhone) {
-      navigate("club");
+      const phonePromptDismissed = Boolean(
+        user.user_metadata?.phone_prompt_dismissed,
+      );
+      navigate(phonePromptDismissed ? "club" : "phoneVerify");
       return;
     }
 
@@ -1273,8 +1314,11 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
 
   const { sendOtp, verifyOtpAndContinue } = useAuthActions({
     phone,
+    email,
+    authMethod,
     otp,
     setPhone,
+    setEmail,
     setOtpSent,
     setSession,
     setErrorText,
@@ -1397,6 +1441,7 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
         ? user.user_metadata.avatar_url
         : "",
     );
+    setProfilePhone(normalizePhone(user.phone ?? ""));
   };
 
   const { loadClubProfile, pickAndUploadClubLogo, updateClubProfile } =
@@ -1447,23 +1492,46 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
     loadMembers,
   });
 
-  const { saveProfile, resendEmailVerification, pickAndUploadAvatar } =
-    useProfileActions({
-      clubId,
-      currentMemberId,
-      session,
-      onboardName,
-      onboardEmail,
-      onboardLocation,
-      onboardSkills,
-      onboardAvatarUrl,
-      setOnboardAvatarUrl,
-      setUploadingAvatar,
-      setErrorText,
-      setInfoText,
-      setLoading,
-      loadMembers,
-    });
+  const {
+    saveProfile,
+    resendEmailVerification,
+    pickAndUploadAvatar,
+    startPhoneVerification,
+    confirmPhoneVerification,
+  } = useProfileActions({
+    clubId,
+    currentMemberId,
+    session,
+    onboardName,
+    onboardEmail,
+    onboardLocation,
+    onboardSkills,
+    onboardAvatarUrl,
+    profilePhone,
+    phoneOtp,
+    setOnboardAvatarUrl,
+    setUploadingAvatar,
+    setPhoneOtpSent,
+    setSession,
+    setErrorText,
+    setInfoText,
+    setLoading,
+    loadMembers,
+  });
+
+  const submitPhoneVerification = async () => {
+    const ok = await confirmPhoneVerification();
+    if (ok) {
+      navigate("club");
+    }
+  };
+
+  const skipPhoneVerification = async () => {
+    setLoading(true);
+    await supabase.auth.updateUser({ data: { phone_prompt_dismissed: true } });
+    setLoading(false);
+    navigate("club");
+  };
 
   const leaveClub = async () => {
     setErrorText("");
@@ -1559,7 +1627,9 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
     setInfoText("");
     setLoading(true);
 
-    const { error } = await supabase.functions.invoke("cancel-account-deletion");
+    const { error } = await supabase.functions.invoke(
+      "cancel-account-deletion",
+    );
 
     if (error) {
       setLoading(false);
@@ -1596,6 +1666,8 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
     Boolean(sessionUser?.email_confirmed_at) &&
     verifiedEmail.toLowerCase() === onboardEmail.trim().toLowerCase();
   const emailPending = pendingEmail.length > 0;
+  const phoneVerified =
+    Boolean(sessionUser?.phone) && Boolean(sessionUser?.phone_confirmed_at);
 
   const resumeOnboarding = (request: MembershipRequest) => {
     if (!request.memberId) {
@@ -1637,6 +1709,10 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
     loadMyProfile,
     completeBasicProfile,
     completeMemberOnboarding,
+    startPhoneVerification,
+    confirmPhoneVerification,
+    submitPhoneVerification,
+    skipPhoneVerification,
     pickAndUploadClubLogo,
     createClub,
     startCreateClub,
@@ -1695,6 +1771,10 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
     () => ({
       phone,
       setPhone,
+      email,
+      setEmail,
+      authMethod,
+      setAuthMethod,
       otp,
       setOtp,
       otpSent,
@@ -1706,7 +1786,16 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
       cancelAccountDeletion: api.cancelAccountDeletion,
       logout: api.logout,
     }),
-    [phone, otp, otpSent, pendingAccountDeletion, session, api],
+    [
+      phone,
+      email,
+      authMethod,
+      otp,
+      otpSent,
+      pendingAccountDeletion,
+      session,
+      api,
+    ],
   );
 
   const profileValue = useMemo<ProfileContextValue>(
@@ -1725,6 +1814,16 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
       emailVerified,
       emailPending,
       resendEmailVerification: api.resendEmailVerification,
+      profilePhone,
+      setProfilePhone,
+      phoneOtp,
+      setPhoneOtp,
+      phoneOtpSent,
+      phoneVerified,
+      startPhoneVerification: api.startPhoneVerification,
+      confirmPhoneVerification: api.confirmPhoneVerification,
+      submitPhoneVerification: api.submitPhoneVerification,
+      skipPhoneVerification: api.skipPhoneVerification,
       saveProfile: api.saveProfile,
       loadMyProfile: api.loadMyProfile,
       completeBasicProfile: api.completeBasicProfile,
@@ -1739,6 +1838,10 @@ export function ClubOsProvider({ children }: { children: ReactNode }) {
       uploadingAvatar,
       emailVerified,
       emailPending,
+      profilePhone,
+      phoneOtp,
+      phoneOtpSent,
+      phoneVerified,
       api,
     ],
   );

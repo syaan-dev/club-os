@@ -20,6 +20,10 @@ export default function OtpScreen() {
   const {
     phone,
     setPhone,
+    email,
+    setEmail,
+    authMethod,
+    setAuthMethod,
     otp,
     setOtp,
     otpSent,
@@ -30,8 +34,10 @@ export default function OtpScreen() {
     cancelAccountDeletion,
   } = useAuth();
 
+  const isEmail = authMethod === "email";
+  const identifierValid = isEmail ? email.trim().length > 3 : phone.length >= 8;
   const submitDisabled =
-    loading || phone.length < 8 || (otpSent && otp.length < 6);
+    loading || !identifierValid || (otpSent && otp.length < 6);
   const graceEndsAtText = pendingAccountDeletion
     ? new Date(pendingAccountDeletion.graceEndsAt).toLocaleDateString()
     : "";
@@ -72,23 +78,77 @@ export default function OtpScreen() {
                 </Text>
                 <Text style={styles.authSubtext}>
                   {otpSent
-                    ? `We sent a 6-digit code to ${phone}.`
-                    : "Enter your phone number to receive a one-time code."}
+                    ? `We sent a 6-digit code to ${isEmail ? email : phone}.`
+                    : isEmail
+                      ? "Enter your email to receive a one-time code."
+                      : "Enter your phone number to receive a one-time code."}
                 </Text>
 
                 {!otpSent ? (
                   <>
-                    <FormField
-                      label="Phone number"
-                      value={phone}
-                      onChangeText={setPhone}
-                      placeholder="Phone number"
-                      keyboardType="phone-pad"
-                      autoComplete="tel"
-                      textContentType="telephoneNumber"
-                      returnKeyType="done"
-                      editable={!loading}
-                    />
+                    <View style={styles.authMethodToggle}>
+                      <Pressable
+                        onPress={() => setAuthMethod("phone")}
+                        disabled={loading}
+                        style={[
+                          styles.authMethodOption,
+                          !isEmail && styles.authMethodOptionActive,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.authMethodLabel,
+                            !isEmail && styles.authMethodLabelActive,
+                          ]}
+                        >
+                          Phone
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => setAuthMethod("email")}
+                        disabled={loading}
+                        style={[
+                          styles.authMethodOption,
+                          isEmail && styles.authMethodOptionActive,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.authMethodLabel,
+                            isEmail && styles.authMethodLabelActive,
+                          ]}
+                        >
+                          Email
+                        </Text>
+                      </Pressable>
+                    </View>
+
+                    {isEmail ? (
+                      <FormField
+                        label="Email address"
+                        value={email}
+                        onChangeText={setEmail}
+                        placeholder="Email address"
+                        keyboardType="email-address"
+                        autoCapitalize="none"
+                        autoComplete="email"
+                        textContentType="emailAddress"
+                        returnKeyType="done"
+                        editable={!loading}
+                      />
+                    ) : (
+                      <FormField
+                        label="Phone number"
+                        value={phone}
+                        onChangeText={setPhone}
+                        placeholder="Phone number"
+                        keyboardType="phone-pad"
+                        autoComplete="tel"
+                        textContentType="telephoneNumber"
+                        returnKeyType="done"
+                        editable={!loading}
+                      />
+                    )}
                   </>
                 ) : (
                   <>

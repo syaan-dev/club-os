@@ -5,6 +5,7 @@ import { renderRouter, screen } from "expo-router/testing-library";
 import { supabase } from "../lib/supabase";
 import RootLayout from "../app/_layout";
 import OtpScreen from "../app/index";
+import PhoneVerifyScreen from "../app/phone-verify";
 import ProfileSetupScreen from "../app/profile-setup";
 import MemberRequestsScreen from "../app/member-requests";
 import MemberProfileScreen from "../app/member-profile";
@@ -120,6 +121,7 @@ const mockSession = {
 const APP_DIR = {
   _layout: RootLayout,
   index: OtpScreen,
+  "phone-verify": PhoneVerifyScreen,
   "profile-setup": ProfileSetupScreen,
   "member-requests": MemberRequestsScreen,
   "member-profile": MemberProfileScreen,
@@ -180,6 +182,91 @@ describe("App onboarding flows", () => {
     await waitFor(() => {
       expect(supabase.auth.signInWithOtp).toHaveBeenCalledWith({
         phone: "+919876543210",
+      });
+    });
+  });
+
+  it("sends OTP with a normalized email when the email method is selected", async () => {
+    renderRouter(APP_DIR, { initialUrl: "/" });
+
+    fireEvent.press(await screen.findByText("Email"));
+    fireEvent.changeText(
+      screen.getByPlaceholderText("Email address"),
+      "  Member@Test.com ",
+    );
+    fireEvent.press(screen.getByText("Send OTP"));
+
+    await waitFor(() => {
+      expect(supabase.auth.signInWithOtp).toHaveBeenCalledWith({
+        email: "member@test.com",
+      });
+    });
+  });
+
+  const loginByEmailToPhoneStep = async () => {
+    (supabase.auth.getUser as jest.Mock).mockResolvedValue({
+      data: { user: { ...mockSession.user, phone: null } },
+      error: null,
+    });
+
+    renderRouter(APP_DIR, { initialUrl: "/" });
+
+    fireEvent.press(await screen.findByText("Email"));
+    fireEvent.changeText(
+      screen.getByPlaceholderText("Email address"),
+      "member@test.com",
+    );
+    fireEvent.press(screen.getByText("Send OTP"));
+    fireEvent.changeText(
+      await screen.findByPlaceholderText("6-digit OTP"),
+      "123456",
+    );
+    fireEvent.press(screen.getByText("Verify and continue"));
+
+    expect(await screen.findByText("Add your phone")).toBeTruthy();
+  };
+
+  it("routes an email registration without a phone to the optional phone step and skips without linking a phone", async () => {
+    await loginByEmailToPhoneStep();
+
+    fireEvent.press(screen.getByText("Skip for now"));
+
+    await waitFor(() => {
+      expect(supabase.auth.updateUser).toHaveBeenCalledWith({
+        data: { phone_prompt_dismissed: true },
+      });
+    });
+    expect(supabase.auth.updateUser).not.toHaveBeenCalledWith(
+      expect.objectContaining({ phone: expect.anything() }),
+    );
+  });
+
+  it("links and verifies a phone number from the optional phone step", async () => {
+    await loginByEmailToPhoneStep();
+
+    fireEvent.changeText(
+      screen.getByPlaceholderText("Phone number"),
+      "9876543210",
+    );
+    fireEvent.press(screen.getByText("Send code"));
+
+    await waitFor(() => {
+      expect(supabase.auth.updateUser).toHaveBeenCalledWith({
+        phone: "+919876543210",
+      });
+    });
+
+    fireEvent.changeText(
+      await screen.findByPlaceholderText("6-digit code"),
+      "123456",
+    );
+    fireEvent.press(screen.getByText("Verify and continue"));
+
+    await waitFor(() => {
+      expect(supabase.auth.verifyOtp).toHaveBeenCalledWith({
+        phone: "+919876543210",
+        token: "123456",
+        type: "phone_change",
       });
     });
   });
@@ -371,7 +458,10 @@ describe("App onboarding flows", () => {
     );
     fireEvent.press(screen.getByText("Send OTP"));
 
-    fireEvent.changeText(await screen.findByPlaceholderText("6-digit OTP"), "123456");
+    fireEvent.changeText(
+      await screen.findByPlaceholderText("6-digit OTP"),
+      "123456",
+    );
     fireEvent.press(screen.getByText("Verify and continue"));
 
     expect(await screen.findByText("Deletion scheduled")).toBeTruthy();
@@ -414,7 +504,10 @@ describe("App onboarding flows", () => {
     );
     fireEvent.press(screen.getByText("Send OTP"));
 
-    fireEvent.changeText(await screen.findByPlaceholderText("6-digit OTP"), "123456");
+    fireEvent.changeText(
+      await screen.findByPlaceholderText("6-digit OTP"),
+      "123456",
+    );
     fireEvent.press(screen.getByText("Verify and continue"));
 
     await waitFor(() => {
@@ -480,7 +573,10 @@ describe("App onboarding flows", () => {
     );
     fireEvent.press(screen.getByText("Send OTP"));
 
-    fireEvent.changeText(await screen.findByPlaceholderText("6-digit OTP"), "123456");
+    fireEvent.changeText(
+      await screen.findByPlaceholderText("6-digit OTP"),
+      "123456",
+    );
     fireEvent.press(screen.getByText("Verify and continue"));
 
     expect(await screen.findByText("Deletion scheduled")).toBeTruthy();

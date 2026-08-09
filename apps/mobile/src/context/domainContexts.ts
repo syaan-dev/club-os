@@ -27,6 +27,10 @@ export type AuthContextValue = Pick<
   ClubOsContextValue,
   | "phone"
   | "setPhone"
+  | "email"
+  | "setEmail"
+  | "authMethod"
+  | "setAuthMethod"
   | "otp"
   | "setOtp"
   | "otpSent"
@@ -55,6 +59,16 @@ export type ProfileContextValue = Pick<
   | "emailVerified"
   | "emailPending"
   | "resendEmailVerification"
+  | "profilePhone"
+  | "setProfilePhone"
+  | "phoneOtp"
+  | "setPhoneOtp"
+  | "phoneOtpSent"
+  | "phoneVerified"
+  | "startPhoneVerification"
+  | "confirmPhoneVerification"
+  | "submitPhoneVerification"
+  | "skipPhoneVerification"
   | "saveProfile"
   | "loadMyProfile"
   | "completeBasicProfile"
@@ -175,9 +189,7 @@ export const ActivitiesContext = createContext<ActivitiesContextValue | null>(
 
 // Reads a domain context, throwing the familiar provider guard error so a
 // misplaced consumer fails loudly instead of dereferencing null.
-export function useDomainContext<T>(
-  context: React.Context<T | null>,
-): T {
+export function useDomainContext<T>(context: React.Context<T | null>): T {
   const value = useContext(context);
   if (!value) {
     throw new Error("Domain hooks must be used within a ClubOsProvider");

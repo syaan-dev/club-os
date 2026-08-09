@@ -11,7 +11,7 @@ import type { Session } from "@supabase/supabase-js";
 
 import { supabase } from "../../lib/supabase";
 import { emailRedirectUrl } from "../lib/email";
-import { isValidEmail } from "../lib/format";
+import { isValidEmail, isValidPhone, normalizePhone } from "../lib/format";
 
 type ProfileActionsDeps = {
   clubId: string;
@@ -22,8 +22,12 @@ type ProfileActionsDeps = {
   onboardLocation: string;
   onboardSkills: string;
   onboardAvatarUrl: string;
+  profilePhone: string;
+  phoneOtp: string;
   setOnboardAvatarUrl: (value: string) => void;
   setUploadingAvatar: (value: boolean) => void;
+  setPhoneOtpSent: (value: boolean) => void;
+  setSession: (value: Session | null) => void;
   setErrorText: (message: string) => void;
   setInfoText: (message: string) => void;
   setLoading: (value: boolean) => void;
@@ -40,8 +44,12 @@ export function useProfileActions(deps: ProfileActionsDeps) {
     onboardLocation,
     onboardSkills,
     onboardAvatarUrl,
+    profilePhone,
+    phoneOtp,
     setOnboardAvatarUrl,
     setUploadingAvatar,
+    setPhoneOtpSent,
+    setSession,
     setErrorText,
     setInfoText,
     setLoading,
@@ -146,6 +154,85 @@ export function useProfileActions(deps: ProfileActionsDeps) {
     setInfoText(`Verification link sent to ${trimmedEmail}.`);
   };
 
+  // Attaches a phone number to the CURRENT auth account (not a separate
+  // sign-in). updateUser sends an SMS OTP; confirmPhoneVerification then
+  // verifies it with type 'phone_change', so the phone becomes an identity on
+  // the same user and can later be used for phone-OTP login.
+  const startPhoneVerification = async () => {
+    setErrorText("");
+    setInfoText("");
+    const normalizedPhone = normalizePhone(profilePhone);
+    if (!isValidPhone(normalizedPhone)) {
+      setErrorText("Enter a valid phone number with country code.");
+      return;
+    }
+
+    setLoading(true);
+    const { error } = await supabase.auth.updateUser({
+      phone: normalizedPhone,
+    });
+    setLoading(false);
+
+    if (error) {
+      setErrorText(
+        error.message.toLowerCase().includes("already")
+          ? "That phone number is already linked to another account."
+          : error.message,
+      );
+      return;
+    }
+
+    setPhoneOtpSent(true);
+    setInfoText(`Code sent to ${normalizedPhone}. Enter it to verify.`);
+  };
+
+  const confirmPhoneVerification = async (): Promise<boolean> => {
+    setErrorText("");
+    setInfoText("");
+    if (phoneOtp.trim().length < 6) {
+      setErrorText("Enter the 6-digit code.");
+      return false;
+    }
+
+    const normalizedPhone = normalizePhone(profilePhone);
+    setLoading(true);
+    const {
+      data: { session: verifiedSession },
+      error,
+    } = await supabase.auth.verifyOtp({
+      phone: normalizedPhone,
+      token: phoneOtp.trim(),
+      type: "phone_change",
+    });
+
+    if (error) {
+      setLoading(false);
+      setErrorText(error.message);
+      return false;
+    }
+
+    if (verifiedSession) {
+      setSession(verifiedSession);
+    }
+
+    // Best-effort sync of the directory row so the member is reachable by phone.
+    // A plain member's own-row write is blocked by RLS; ignore that failure.
+    if (clubId && currentMemberId) {
+      const { error: syncError } = await supabase
+        .from("members")
+        .update({ phone: normalizedPhone })
+        .eq("id", currentMemberId);
+      if (!syncError) {
+        await loadMembers(clubId);
+      }
+    }
+
+    setPhoneOtpSent(false);
+    setLoading(false);
+    setInfoText("Phone number verified.");
+    return true;
+  };
+
   // Lets a user pick an image from their library and uploads it to the public
   // `avatars` storage bucket under a folder named after their auth uid. The
   // resulting public URL is stored on the auth account (user-global) and
@@ -227,5 +314,7 @@ export function useProfileActions(deps: ProfileActionsDeps) {
     saveProfile,
     resendEmailVerification,
     pickAndUploadAvatar,
+    startPhoneVerification,
+    confirmPhoneVerification,
   };
 }

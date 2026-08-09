@@ -1,6 +1,7 @@
 export type Screen =
   | "otp"
   | "profileSetup"
+  | "phoneVerify"
   | "memberRequests"
   | "home"
   | "club"

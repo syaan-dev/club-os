@@ -42,6 +42,17 @@ export const authStyles = StyleSheet.create({
     marginTop: -6,
     lineHeight: 20,
   },
+  authInfoNote: {
+    fontSize: 13,
+    color: colors.textMuted,
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    lineHeight: 18,
+  },
   authFooter: {
     textAlign: "center",
     fontSize: 12,
@@ -112,5 +123,32 @@ export const authStyles = StyleSheet.create({
   consentLink: {
     color: colors.accent,
     fontWeight: "600",
+  },
+  authMethodToggle: {
+    flexDirection: "row",
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: 12,
+    padding: 4,
+    gap: 4,
+  },
+  authMethodOption: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 9,
+    borderRadius: 9,
+  },
+  authMethodOptionActive: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  authMethodLabel: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.textMuted,
+  },
+  authMethodLabelActive: {
+    color: colors.textPrimary,
   },
 });
